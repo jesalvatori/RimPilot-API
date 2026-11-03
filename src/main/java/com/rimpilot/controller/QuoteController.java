@@ -1,5 +1,5 @@
-package com.quoteflow.controller;
-import com.quoteflow.dto.QuoteRequest;
+package com.rimpilot.controller;
+import com.rimpilot.dto.QuoteRequest;
 
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;

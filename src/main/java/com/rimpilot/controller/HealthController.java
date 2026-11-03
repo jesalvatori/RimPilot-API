@@ -1,4 +1,4 @@
-package com.quoteflow.controller;
+package com.rimpilot.controller;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -8,6 +8,6 @@ public class HealthController {
 
     @GetMapping("/api/health")
     public String verificarStatus() {
-       return "QuoteFlow API funcionando!";
+       return "RimPilot API funcionando!";
     }
 }

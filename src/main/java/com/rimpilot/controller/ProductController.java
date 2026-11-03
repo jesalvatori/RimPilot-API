@@ -1,8 +1,8 @@
 
-package com.quoteflow.controller;
+package com.rimpilot.controller;
 
-import com.quoteflow.model.Product;
-import com.quoteflow.repository.ProductRepository;
+import com.rimpilot.model.Product;
+import com.rimpilot.repository.ProductRepository;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;

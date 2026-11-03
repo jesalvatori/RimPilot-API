@@ -1,5 +1,5 @@
 
-package com.quoteflow.dto;
+package com.rimpilot.dto;
 
 import jakarta.validation.constraints.NotBlank;
 

@@ -1,8 +1,8 @@
 
-package com.quoteflow.controller;
+package com.rimpilot.controller;
 
-import com.quoteflow.model.Supplier;
-import com.quoteflow.repository.SupplierRepository;
+import com.rimpilot.model.Supplier;
+import com.rimpilot.repository.SupplierRepository;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;

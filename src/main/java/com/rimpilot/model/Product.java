@@ -1,5 +1,5 @@
 
-package com.quoteflow.model;
+package com.rimpilot.model;
 
 import jakarta.persistence.*;
 import java.time.LocalDateTime;

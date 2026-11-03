@@ -1,13 +1,13 @@
 
-package com.quoteflow;
+package com.rimpilot;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @SpringBootApplication
-public class QuoteFlowApplication {
+public class RimPilotApplication {
 
     public static void main(String[] args) {
-        SpringApplication.run(QuoteFlowApplication.class, args);
+        SpringApplication.run(RimPilotApplication.class, args);
     }
 }

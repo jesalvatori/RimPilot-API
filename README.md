@@ -153,12 +153,12 @@ Os recursos visuais de IA ainda estão **em estudo** e não foram comprometidos 
 
 ## Executar o backend
 
-O repositório técnico ainda utiliza o nome `quoteflow-api` e o pacote Java `com.quoteflow`. **RimPilot é o nome do produto**. A eventual renomeação do código será feita separadamente, para evitar quebrar o ambiente local.
+O nome do produto e o código Java publicado são **RimPilot**. O repositório GitHub ainda utiliza temporariamente a URL `quoteflow-api` até sua renomeação em Settings → General → Repository name. O código local mais avançado deve ser sincronizado cuidadosamente antes de qualquer atualização ou merge.
 
 Pré-requisitos: Java 21, PostgreSQL e variáveis de ambiente configuradas conforme `src/main/resources/application.properties`.
 
 ```bash
-cd quoteflow-api
+cd rimpilot-api
 ./mvnw test
 ./mvnw spring-boot:run
 ```
