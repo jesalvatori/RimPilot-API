@@ -82,6 +82,24 @@ button.primary:hover{background:white}
 #feedback{padding-top:8px}
 @media(max-width:850px){main{padding:16px}.hero{padding:38px 25px}.panel{padding:19px}}
 @media(max-width:520px){.formcols{grid-template-columns:1fr}.hero{min-height:300px}.hero h1{font-size:34px}.cards{flex-direction:column}}
+
+/* Seller-curated wheel design selection (links only, no customer sending). */
+.selection-layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(250px,1fr);gap:24px;margin-top:12px}
+.wheel-catalog-form{border-left:1px solid var(--line);padding-left:24px}
+.wheel-selection-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;max-height:480px;overflow:auto}
+.wheel-selection-card{background:#111316;border:1px solid #373c42;border-radius:5px;padding:13px;display:flex;align-items:flex-start;gap:12px}
+.wheel-selection-card.selected{border-color:#ced4dc;background:#20242a}
+.wheel-selection-card img{width:92px;height:92px;object-fit:contain;background:#25272a;border-radius:4px}
+.wheel-selection-card-body{min-width:0;flex:1}
+.wheel-selection-card strong{display:block;font-size:13px;margin-bottom:4px}
+.wheel-selection-card a{color:#d5dce5;text-decoration:underline;font-size:12px;overflow-wrap:anywhere}
+.wheel-selection-card .check-row{display:flex;gap:8px;align-items:center;margin:0 0 5px;font-size:12px;color:#e8edf1}
+.wheel-selection-card input[type=checkbox]{width:auto;min-height:auto;accent-color:#e7eaf1}
+.wheel-remove{display:block;font-size:11px;padding:4px 6px;margin-top:9px}
+.wheel-share-message{min-height:155px;background:#111316;white-space:pre-wrap}
+.selection-intro{font-size:12px;line-height:1.6;margin:0 0 8px}
+@media(max-width:850px){.selection-layout{grid-template-columns:1fr}.wheel-catalog-form{border-left:0;border-top:1px solid var(--line);padding:18px 0 0}}
+@media(max-width:520px){.wheel-selection-list{grid-template-columns:1fr}}
 </style></head>
 <body><main>
 <header><div class="brand">Rim<span>Pilot</span><small style="display:block;font-size:11px;letter-spacing:.3px;font-weight:500">Custom wheel sales workspace</small></div><div class="stamp">PRIVATE WORKSPACE · DEMO</div></header>
@@ -96,6 +114,29 @@ button.primary:hover{background:white}
 </div><div class="buttons"><button class="primary" onclick="createLead()">Save inquiry</button><button onclick="loadSample(false)">Try incomplete request</button><button onclick="loadSample(true)">Try detailed request</button></div></section>
 <section class="panel"><h2>Inquiry overview</h2><div class="cards"><div class="metric"><strong id="total">—</strong><small>Total inquiries</small></div><div class="metric"><strong id="needs">—</strong><small>Awaiting details</small></div><div class="metric"><strong id="review">—</strong><small>Catalog review</small></div></div>
 <h3>Selected inquiry</h3><div id="selectedSummary" class="empty">Select an inquiry to view its details.</div><h3>Catalog availability</h3><div id="catalog" class="empty">Select an inquiry and search the catalog.</div><div class="buttons"><button onclick="searchCatalog()">Check matching configurations</button></div><p class="muted" style="font-size:11px">Catalog matches are references only. Confirm fitment, availability and supplier costs before quoting.</p></section>
+
+<section class="panel full" id="wheelSelectionPanel">
+  <div class="statusrow"><div><h2>Wheel selection</h2><p class="muted selection-intro">Choose designs to show a customer before preparing a quote. Share product links from your storefront, without prices or internal supplier information.</p></div><span class="badge">Seller-curated</span></div>
+  <div class="selection-layout">
+    <div>
+      <h3>Saved wheel designs</h3>
+      <div id="wheelSelectionItems" class="wheel-selection-list"><p class="empty">Add the first design using its public storefront link.</p></div>
+      <div class="buttons"><button class="primary" type="button" onclick="copyWheelSelection()">Copy selection & links</button><button type="button" onclick="clearWheelSelection()">Clear selection</button></div>
+      <label for="wheelShareMessage">Suggested customer message</label>
+      <textarea id="wheelShareMessage" class="wheel-share-message" rows="6" readonly>Choose an inquiry and select one or more wheel designs.</textarea>
+      <p id="wheelSelectionFeedback" class="muted" role="status" aria-live="polite">No message will be sent automatically.</p>
+    </div>
+    <div class="wheel-catalog-form">
+      <h3>Add a wheel design</h3>
+      <p class="muted selection-intro">Save a public product once, then reuse it in future customer selections. No Shopify access is required.</p>
+      <label for="wheelCatalogName">Model name</label><input id="wheelCatalogName" placeholder="e.g. B1 Two Piece" maxlength="100">
+      <label for="wheelCatalogUrl">Public product URL</label><input id="wheelCatalogUrl" type="url" placeholder="https://your-store.com/products/model">
+      <label for="wheelCatalogImage">Product image URL (optional)</label><input id="wheelCatalogImage" type="url" placeholder="https://your-store.com/.../wheel.jpg">
+      <div class="buttons"><button type="button" onclick="addWheelToCatalog()">Save design</button></div>
+      <p class="muted selection-intro">Models are saved in this browser only, not in the public GitHub repository or company database. Prices and fitment are not confirmed here.</p>
+    </div>
+  </div>
+</section>
 <section class="panel"><h2>Customer inquiries</h2><div class="stack" id="leads"><div class="empty">Loading inquiries…</div></div><div class="buttons"><button onclick="refresh()">Refresh inquiries</button></div></section>
 <section class="panel"><h2>Pricing & quote approval</h2><div class="notice">Confirm supplier costs and approve the selling price before preparing a proposal. AI pricing recommendations are planned but are not yet available.</div>
 <label for="status">Inquiry stage</label><select id="status"><option value="NEEDS_INFORMATION">Awaiting customer details</option><option value="CATALOG_REVIEW">Catalog / supplier review</option><option value="DRAFT">Quote in preparation</option><option value="SENT">Quote sent</option><option value="ACCEPTED">Accepted</option><option value="REJECTED">Declined</option></select>
@@ -138,7 +179,7 @@ function payload(){let number=id=>val(id)?Number(val(id)):null;return {customerM
 function loadSample(full){el('message').value=full?'I need four 20-inch 2-piece forged wheels in brushed silver for my BMW M4.':'I am looking for new custom wheels for my BMW M4. Any recommendations?';el('brand').value='BMW';el('model').value='M4';el('diameter').value=full?'20':'';el('quantity').value=full?'4':'';el('construction').value=full?'2-piece forged':'';el('finish').value=full?'brushed silver':''}
 async function createLead(){try{const data=await api('/api/leads',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload())});current=data;await refresh();selectLead(data.id)}catch(e){el('feedback').textContent=e.message}}
 async function refresh(){try{leadList=await api('/api/leads');el('total').textContent=leadList.length;el('needs').textContent=leadList.filter(x=>x.status==='NEEDS_INFORMATION').length;el('review').textContent=leadList.filter(x=>x.status==='CATALOG_REVIEW').length;el('leads').innerHTML=leadList.length?'':'<div class="empty">No inquiries yet.</div>';for(let lead of leadList){let btn=document.createElement('button');btn.className='lead'+(current?.id===lead.id?' active':'');let title=document.createElement('strong');title.textContent='Inquiry #'+lead.id+' · '+stageLabel(lead.status);let descr=document.createElement('small');descr.textContent=lead.customerMessage.slice(0,120);btn.append(title,descr);btn.onclick=()=>selectLead(lead.id);el('leads').appendChild(btn)}}catch(e){el('feedback').textContent=e.message}}
-function selectLead(id){current=leadList.find(x=>x.id===id)||current;if(!current)return;el('quoteEditor').hidden=true;el('status').value=current.status;el('note').value=current.internalNote||'';el('price').value=current.draftPrice??'';el('currency').value=current.draftCurrency||'USD';el('selectedSummary').innerHTML='';const b=document.createElement('span');b.className='badge';b.textContent=stageLabel(current.status);const p=document.createElement('p');p.textContent=current.customerMessage;const x=document.createElement('small');x.textContent='Information needed: '+(current.missingFields?.join(', ')||'none')+' · Seller approval required';el('selectedSummary').append(b,p,x);el('catalog').textContent='Catalog not checked for this inquiry.';el('catalog').className='empty'}
+function selectLead(id){current=leadList.find(x=>x.id===id)||current;if(!current)return;el('quoteEditor').hidden=true;el('status').value=current.status;el('note').value=current.internalNote||'';el('price').value=current.draftPrice??'';el('currency').value=current.draftCurrency||'USD';el('selectedSummary').innerHTML='';const b=document.createElement('span');b.className='badge';b.textContent=stageLabel(current.status);const p=document.createElement('p');p.textContent=current.customerMessage;const x=document.createElement('small');x.textContent='Information needed: '+(current.missingFields?.join(', ')||'none')+' · Seller approval required';el('selectedSummary').append(b,p,x);el('catalog').textContent='Catalog not checked for this inquiry.';el('catalog').className='empty';renderWheelSelection()}
 async function searchCatalog(){if(!current){el('feedback').textContent='Select an inquiry first';return}if(!current.diameterInches||!current.wheelConstruction||!current.finish){el('catalog').textContent='Add wheel diameter, construction and finish before searching.';return}
 let qs=new URLSearchParams({diameterInches:current.diameterInches,construction:current.wheelConstruction,finish:current.finish});try{let items=await api('/api/wheel-configurations/search?'+qs);el('catalog').className='';el('catalog').textContent=items.length?items.map(x=>'Configuration #'+x.configurationId+' · Product '+x.productId+' · Supplier '+x.supplierId+' · Supplier price not confirmed').join('\n'):'No exact catalog match. Check custom-order availability with your supplier.'}catch(e){el('feedback').textContent=e.message}}
 async function saveReview(){if(!current){el('feedback').textContent='Select an inquiry first';return}let price=val('price')?Number(val('price')):null;try{const updated=await api('/api/leads/'+current.id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({status:val('status'),internalNote:val('note')||null,draftPrice:price,draftCurrency:price===null?null:val('currency')})});current=updated;await refresh();selectLead(updated.id)}catch(e){el('feedback').textContent=e.message}}
@@ -180,5 +221,75 @@ function finalizeQuote(){
  const photo=el('printWheelImage');photo.hidden=!quoteImageData;if(quoteImageData)photo.src=quoteImageData;else photo.removeAttribute('src');
  window.print();
 }
-fetch('/api/health').then(r=>r.text()).then(x=>el('health').textContent='API ONLINE').catch(()=>el('health').textContent='API OFFLINE');refresh();
+
+/* Public storefront link shortlist. Saved locally so supplier prices stay private. */
+const WHEEL_CATALOG_KEY='rimpilot_public_wheels_v1';
+const WHEEL_PICKS_KEY='rimpilot_selected_wheels_v1';
+let wheelCatalog=[],wheelPicks={};
+function readWheelStore(key,initial){try{const v=JSON.parse(localStorage.getItem(key));return v&&typeof v===typeof initial?v:initial}catch{return initial}}
+wheelCatalog=readWheelStore(WHEEL_CATALOG_KEY,[]).filter(x=>x&&typeof x.name==='string'&&typeof x.url==='string');
+wheelPicks=readWheelStore(WHEEL_PICKS_KEY,{});
+function saveWheelStore(){
+ try{localStorage.setItem(WHEEL_CATALOG_KEY,JSON.stringify(wheelCatalog));localStorage.setItem(WHEEL_PICKS_KEY,JSON.stringify(wheelPicks))}
+ catch{el('wheelSelectionFeedback').textContent='Browser storage is unavailable. The selection may not persist.'}
+}
+function safePublicUrl(value){try{const url=new URL(value);return url.protocol==='https:'?url.href:null}catch{return null}}
+function addWheelToCatalog(){
+ const name=val('wheelCatalogName').slice(0,100),url=safePublicUrl(val('wheelCatalogUrl')),rawImage=val('wheelCatalogImage'),image=rawImage?safePublicUrl(rawImage):null;
+ if(!name||!url||(rawImage&&!image)){el('wheelSelectionFeedback').textContent='Enter a model name and valid HTTPS product link. Image link must also use HTTPS.';return}
+ if(wheelCatalog.some(w=>w.url===url)){el('wheelSelectionFeedback').textContent='That product is already in the saved catalog.';return}
+ wheelCatalog.push({id:String(Date.now())+'-'+Math.random().toString(36).slice(2,8),name,url,image});
+ ['wheelCatalogName','wheelCatalogUrl','wheelCatalogImage'].forEach(id=>el(id).value='');
+ saveWheelStore();renderWheelSelection();el('wheelSelectionFeedback').textContent='Design saved. Choose it for a customer inquiry.';
+}
+function removeWheelFromCatalog(id){
+ if(!window.confirm('Remove this saved wheel design from the local catalog?'))return;
+ wheelCatalog=wheelCatalog.filter(w=>w.id!==id);
+ for(const k of Object.keys(wheelPicks)){wheelPicks[k]=wheelPicks[k].filter(v=>v!==id)}
+ saveWheelStore();renderWheelSelection();
+}
+function getSelectedWheelIds(){return Array.isArray(wheelPicks[String(current?.id)])?wheelPicks[String(current.id)]:[]}
+function setWheelSelected(id,checked){
+ if(!current){el('wheelSelectionFeedback').textContent='Select a customer inquiry before choosing wheel designs.';renderWheelSelection();return}
+ const key=String(current.id),set=new Set(getSelectedWheelIds());
+ if(checked)set.add(id);else set.delete(id);
+ wheelPicks[key]=[...set];saveWheelStore();renderWheelSelection();
+}
+function wheelSelectionMessage(){
+ if(!current)return 'Choose a customer inquiry to prepare a personalized wheel selection.';
+ const choices=wheelCatalog.filter(w=>getSelectedWheelIds().includes(w.id));
+ if(!choices.length)return 'Select one or more wheel designs to prepare a message with product links.';
+ const vehicle=[current.vehicleBrand,current.vehicleModel].filter(Boolean).join(' ');
+ const intro=vehicle?'I have selected a few wheel designs you may like for your '+vehicle+'.':'I have selected a few wheel designs you may like.';
+ return 'Hi! '+intro+'\n\n'+choices.map((w,i)=>(i+1)+'. '+w.name+'\n'+w.url).join('\n\n')+'\n\nTake a look and let me know which design you prefer. We can then discuss finishes, sizing and availability.';
+}
+function renderWheelSelection(){
+ const host=el('wheelSelectionItems');if(!host)return;host.replaceChildren();
+ if(!wheelCatalog.length){const p=document.createElement('p');p.className='empty';p.textContent='No saved designs yet. Add a wheel model and its public product link.';host.append(p)}
+ const selected=new Set(getSelectedWheelIds());
+ wheelCatalog.forEach(w=>{
+ const card=document.createElement('div');card.className='wheel-selection-card'+(selected.has(w.id)?' selected':'');
+ if(w.image){const img=document.createElement('img');img.src=w.image;img.alt=w.name;img.loading='lazy';img.referrerPolicy='no-referrer';card.append(img)}
+ const body=document.createElement('div');body.className='wheel-selection-card-body';
+ const checkLabel=document.createElement('label');checkLabel.className='check-row';const check=document.createElement('input');check.type='checkbox';check.checked=selected.has(w.id);check.disabled=!current;check.addEventListener('change',()=>setWheelSelected(w.id,check.checked));
+ const title=document.createElement('strong');title.textContent=w.name;checkLabel.append(check,title);body.append(checkLabel);
+ const link=document.createElement('a');link.href=w.url;link.textContent='View storefront product';link.target='_blank';link.rel='noopener noreferrer';body.append(link);
+ const remove=document.createElement('button');remove.className='wheel-remove';remove.type='button';remove.textContent='Remove from saved catalog';remove.addEventListener('click',()=>removeWheelFromCatalog(w.id));body.append(remove);
+ card.append(body);host.append(card);
+ });
+ el('wheelShareMessage').value=wheelSelectionMessage();
+}
+async function copyWheelSelection(){
+ if(!current){el('wheelSelectionFeedback').textContent='Choose a customer inquiry first.';return}
+ if(!wheelCatalog.some(w=>getSelectedWheelIds().includes(w.id))){el('wheelSelectionFeedback').textContent='Select at least one wheel design.';return}
+ const msg=wheelSelectionMessage();
+ try{await navigator.clipboard.writeText(msg);el('wheelSelectionFeedback').textContent='Selection copied. Paste into Instagram or email after reviewing.'}
+ catch{const t=el('wheelShareMessage');t.focus();t.select();el('wheelSelectionFeedback').textContent='Copy is blocked by the browser. Select the message and press Command+C.'}
+}
+function clearWheelSelection(){
+ if(!current){el('wheelSelectionFeedback').textContent='Choose a customer inquiry first.';return}
+ wheelPicks[String(current.id)]=[];saveWheelStore();renderWheelSelection();
+}
+
+fetch('/api/health').then(r=>r.text()).then(x=>el('health').textContent='API ONLINE').catch(()=>el('health').textContent='API OFFLINE');refresh();renderWheelSelection();
 </script></body></html>
