@@ -1,0 +1,261 @@
+{
+  "name": "RimPilot - Full Workflow MOCK (no AI usage)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s",
+              "name": "customerMessage",
+              "value": "I need four 20-inch 2-piece forged wheels in brushed silver for my BMW M4.",
+              "type": "string"
+            },
+            {
+              "id": "vehicleBrand",
+              "name": "vehicleBrand",
+              "value": "BMW",
+              "type": "string"
+            },
+            {
+              "id": "vehicleModel",
+              "name": "vehicleModel",
+              "value": "M4",
+              "type": "string"
+            },
+            {
+              "id": "diameterInches",
+              "name": "diameterInches",
+              "value": 20,
+              "type": "number"
+            },
+            {
+              "id": "wheelConstruction",
+              "name": "wheelConstruction",
+              "value": "2-piece forged",
+              "type": "string"
+            },
+            {
+              "id": "finish",
+              "name": "finish",
+              "value": "brushed silver",
+              "type": "string"
+            },
+            {
+              "id": "quantity",
+              "name": "quantity",
+              "value": 4,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "sample",
+      "name": "Fictional structured intake",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        210,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8080/api/leads",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{JSON.stringify($json)}}",
+        "options": {}
+      },
+      "id": "create",
+      "name": "RimPilot - Save Lead",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        450,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "rules",
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "c1",
+                    "leftValue": "={{$json.status}}",
+                    "rightValue": "CATALOG_REVIEW",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Catalog review"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "c2",
+                    "leftValue": "={{$json.status}}",
+                    "rightValue": "NEEDS_INFORMATION",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Ask missing questions"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "switch",
+      "name": "Switch - Next Action",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        680,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{'http://host.docker.internal:8080/api/wheel-configurations/search?diameterInches='+encodeURIComponent($json.diameterInches)+'&construction='+encodeURIComponent($json.wheelConstruction)+'&finish='+encodeURIComponent($json.finish)}}",
+        "options": {}
+      },
+      "alwaysOutputData": true,
+      "id": "lookup",
+      "name": "Search Exact Catalog Configuration",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        930,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "notice",
+              "name": "humanReviewRequired",
+              "type": "boolean",
+              "value": true
+            },
+            {
+              "id": "info",
+              "name": "nextAction",
+              "type": "string",
+              "value": "Seller reviews suggested reply. Do not send automatically."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "review",
+      "name": "Human review required",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        930,
+        380
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Fictional structured intake",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fictional structured intake": {
+      "main": [
+        [
+          {
+            "node": "RimPilot - Save Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RimPilot - Save Lead": {
+      "main": [
+        [
+          {
+            "node": "Switch - Next Action",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch - Next Action": {
+      "main": [
+        [
+          {
+            "node": "Search Exact Catalog Configuration",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Human review required",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false
+}
