@@ -100,18 +100,42 @@ button.primary:hover{background:white}
 .selection-intro{font-size:12px;line-height:1.6;margin:0 0 8px}
 @media(max-width:850px){.selection-layout{grid-template-columns:1fr}.wheel-catalog-form{border-left:0;border-top:1px solid var(--line);padding:18px 0 0}}
 @media(max-width:520px){.wheel-selection-list{grid-template-columns:1fr}}
+
+.intake-preview{margin-top:19px;padding-top:19px;border-top:1px solid var(--line)}
+.intake-preview[hidden]{display:none!important}
+.intake-preview h3{margin:0}
+.intake-preview .notice{margin-top:16px}
+#intakeFeedback{min-height:18px}
 </style></head>
 <body><main>
 <header><div class="brand">Rim<span>Pilot</span><small style="display:block;font-size:11px;letter-spacing:.3px;font-weight:500">Custom wheel sales workspace</small></div><div class="stamp">PRIVATE WORKSPACE · DEMO</div></header>
 <section class="hero"><div><div class="eyebrow">CUSTOM WHEEL SALES · QUOTE MANAGEMENT</div><h1>Every detail. One seamless quote.</h1><p>Manage custom wheel inquiries, review technical specifications and prepare client-ready proposals — all in one workspace.</p></div><div class="stamp" id="health">Checking API…</div></section>
 <div class="grid">
-<section class="panel"><h2>New inquiry</h2><p class="muted" style="font-size:12px">Review the customer request and specifications before saving. AI-extracted details can be supplied by the connected workflow.</p>
-<label for="message">Customer request</label><textarea id="message">I need four 20-inch 2-piece forged wheels in brushed silver for my BMW M4.</textarea>
-<div class="formcols">
-<div><label>Vehicle make</label><input id="brand" value="BMW"></div><div><label>Vehicle model</label><input id="model" value="M4"></div>
-<div><label>Wheel diameter (inches)</label><input id="diameter" type="number" value="20"></div><div><label>Quantity</label><input id="quantity" type="number" value="4"></div>
-<div><label>Wheel construction</label><input id="construction" value="2-piece forged"></div><div><label>Requested finish</label><input id="finish" value="brushed silver"></div>
-</div><div class="buttons"><button class="primary" onclick="createLead()">Save inquiry</button><button onclick="loadSample(false)">Try incomplete request</button><button onclick="loadSample(true)">Try detailed request</button></div></section>
+<section class="panel" id="intakePanel"><h2>New inquiry</h2><p class="muted" style="font-size:12px">Paste a customer's message. RimPilot extracts the details, identifies what is missing and prepares the next step for seller review.</p>
+<label for="message">Customer message</label><textarea id="message" placeholder="Paste a new customer message from Instagram, email or the website..." maxlength="10000"></textarea>
+<div class="buttons"><button class="primary" id="analyzeInquiryButton" onclick="analyzeCustomerMessage()">Analyze inquiry</button></div>
+<p class="muted" id="intakeFeedback" role="status" aria-live="polite" style="font-size:12px"></p>
+<div id="intakePreview" class="intake-preview" hidden>
+  <div class="statusrow"><h3>AI analysis · Review before saving</h3><span id="intakeBadge" class="badge"></span></div>
+  <p id="intakeDescription" class="muted" style="font-size:12px"></p>
+  <div class="formcols">
+    <div><label for="brand">Vehicle make</label><input id="brand" placeholder="Not provided"></div>
+    <div><label for="model">Vehicle model</label><input id="model" placeholder="Not provided"></div>
+    <div><label for="vehicleYear">Vehicle year</label><input id="vehicleYear" type="number" placeholder="Not provided"></div>
+    <div><label for="diameter">Wheel diameter (inches)</label><input id="diameter" type="number" placeholder="Not provided"></div>
+    <div><label for="quantity">Quantity</label><input id="quantity" type="number" placeholder="Not provided"></div>
+    <div><label for="construction">Wheel construction</label><input id="construction" placeholder="Not provided"></div>
+    <div><label for="finish">Requested finish</label><input id="finish" placeholder="Not provided"></div>
+    <div><label for="wheelModel">Wheel design / model</label><input id="wheelModel" placeholder="Not provided"></div>
+  </div>
+  <label for="stylePreference">Style preferences</label><input id="stylePreference" placeholder="Not provided">
+  <div class="notice" id="intakeMissing"></div>
+  <label for="intakeReply">Suggested English reply (review before sending)</label>
+  <textarea id="intakeReply" rows="4" placeholder="No reply needed yet"></textarea>
+  <div class="buttons"><button type="button" onclick="copyIntakeReply()">Copy reply</button><button class="primary" id="saveAnalyzedButton" type="button" onclick="saveAnalyzedInquiry()">Save inquiry to queue</button><button type="button" onclick="resetNewInquiry()">Cancel</button></div>
+  <p class="muted" style="font-size:11px">Nothing is sent automatically. Unspecified fields stay blank. The suggestion is not a quote or a verified fitment recommendation.</p>
+</div>
+</section>
 <section class="panel"><h2>Inquiry overview</h2><div class="cards"><div class="metric"><strong id="total">—</strong><small>Total inquiries</small></div><div class="metric"><strong id="needs">—</strong><small>Awaiting details</small></div><div class="metric"><strong id="review">—</strong><small>Catalog review</small></div></div>
 <h3>Selected inquiry</h3><div id="selectedSummary" class="empty">Select an inquiry to view its details.</div><h3>Catalog availability</h3><div id="catalog" class="empty">Select an inquiry and search the catalog.</div><div class="buttons"><button onclick="searchCatalog()">Check matching configurations</button></div><p class="muted" style="font-size:11px">Catalog matches are references only. Confirm fitment, availability and supplier costs before quoting.</p></section>
 
@@ -175,9 +199,70 @@ const el=id=>document.getElementById(id);
 const val=id=>el(id).value.trim();
 function show(data,ok=true){el('json').textContent=typeof data==='string'?data:JSON.stringify(data,null,2);el('feedback').textContent=ok?'Changes loaded successfully':'Unable to complete the request';el('feedback').style.color=ok?'#eeeeeb':'#f28a8a';}
 async function api(url,opts){const res=await fetch(url,opts);const data=await res.json().catch(()=>({error:'Unable to parse API response'}));show(data,res.ok);if(!res.ok)throw new Error(data.detail||data.message||data.error||('HTTP '+res.status));return data}
-function payload(){let number=id=>val(id)?Number(val(id)):null;return {customerMessage:val('message'),vehicleBrand:val('brand')||null,vehicleModel:val('model')||null,vehicleYear:null,diameterInches:number('diameter'),wheelConstruction:val('construction')||null,finish:val('finish')||null,quantity:number('quantity'),wheelModel:null,stylePreference:null}}
-function loadSample(full){el('message').value=full?'I need four 20-inch 2-piece forged wheels in brushed silver for my BMW M4.':'I am looking for new custom wheels for my BMW M4. Any recommendations?';el('brand').value='BMW';el('model').value='M4';el('diameter').value=full?'20':'';el('quantity').value=full?'4':'';el('construction').value=full?'2-piece forged':'';el('finish').value=full?'brushed silver':''}
-async function createLead(){try{const data=await api('/api/leads',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload())});current=data;await refresh();selectLead(data.id)}catch(e){el('feedback').textContent=e.message}}
+let currentIntakeAnalysis=null;
+const intakeFieldMapping={vehicleBrand:'brand',vehicleModel:'model',vehicleYear:'vehicleYear',diameterInches:'diameter',wheelConstruction:'construction',finish:'finish',quantity:'quantity',wheelModel:'wheelModel',stylePreference:'stylePreference'};
+function intakePayload(){
+ const n=id=>val(id)?Number(val(id)):null;
+ return {customerMessage:val('message'),vehicleBrand:val('brand')||null,vehicleModel:val('model')||null,vehicleYear:n('vehicleYear'),diameterInches:n('diameter'),wheelConstruction:val('construction')||null,finish:val('finish')||null,quantity:n('quantity'),wheelModel:val('wheelModel')||null,stylePreference:val('stylePreference')||null};
+}
+function resetNewInquiry(){
+ currentIntakeAnalysis=null;
+ el('message').value='';
+ Object.values(intakeFieldMapping).forEach(id=>el(id).value='');
+ el('intakeReply').value='';
+ el('intakePreview').hidden=true;
+ el('intakeFeedback').textContent='';
+ el('analyzeInquiryButton').disabled=false;
+}
+function applyIntakeAnalysis(data){
+ currentIntakeAnalysis=data;
+ const details=data.extracted,analysis=data.analysis;
+ for(const [key,id] of Object.entries(intakeFieldMapping)){el(id).value=details[key]??''}
+ el('intakeBadge').textContent=analysis.status==='NEEDS_INFORMATION'?'Information needed':'Ready for catalog review';
+ el('intakeDescription').textContent=analysis.status==='NEEDS_INFORMATION'?'Review the extracted details and ask for the information needed to continue.':'The request has enough basic details for catalog review. Confirm the selection and fitment before quoting.';
+ el('intakeMissing').textContent=analysis.missingFields?.length?'Missing information: '+analysis.missingFields.map(intakeFieldLabel).join(', ')+'.':'No missing fields for initial catalog review.';
+ el('intakeReply').value=analysis.suggestedEnglishReply||'';
+ el('intakePreview').hidden=false;
+}
+function intakeFieldLabel(field){return ({wheelModelOrConstruction:'wheel model or construction',diameterInches:'wheel diameter',finish:'finish',quantity:'quantity'})[field]||field}
+async function analyzeCustomerMessage(){
+ const message=val('message');
+ if(!message){el('intakeFeedback').textContent='Paste a customer message first.';return}
+ el('intakePreview').hidden=true;
+ currentIntakeAnalysis=null;
+ const button=el('analyzeInquiryButton');button.disabled=true;button.textContent='Analyzing…';
+ el('intakeFeedback').textContent='Reading the request and checking required details…';
+ try{
+   const data=await api('/api/ai/intake',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({customerMessage:message})});
+   applyIntakeAnalysis(data);
+   el('intakeFeedback').textContent='Analysis ready. Review the extracted information before saving.';
+ }catch(e){
+   el('intakeFeedback').textContent='Analysis unavailable: '+e.message+'. No inquiry was saved.';
+ }finally{button.disabled=false;button.textContent='Analyze inquiry'}
+}
+async function saveAnalyzedInquiry(){
+ if(!currentIntakeAnalysis){el('intakeFeedback').textContent='Analyze the message before saving.';return}
+ const button=el('saveAnalyzedButton');button.disabled=true;
+ try{
+  const details=intakePayload();
+  const data=await api('/api/leads',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(details)});
+  current=data;
+  await refresh();
+  selectLead(data.id);
+  const reply=val('intakeReply');
+  // Keep the seller-edited suggestion on this device for review; do not send it.
+  if(reply){try{localStorage.setItem('rimpilot_reply_'+data.id,reply)}catch{}}
+  resetNewInquiry();
+  el('intakeFeedback').textContent='Inquiry #'+data.id+' saved. The form is ready for the next customer.';
+ }catch(e){el('intakeFeedback').textContent='Unable to save inquiry: '+e.message}
+ finally{button.disabled=false}
+}
+async function copyIntakeReply(){
+ const reply=val('intakeReply');
+ if(!reply){el('intakeFeedback').textContent='No suggested reply to copy.';return}
+ try{await navigator.clipboard.writeText(reply);el('intakeFeedback').textContent='Reply copied. Review before sending it to the customer.'}
+ catch{el('intakeReply').focus();el('intakeReply').select();el('intakeFeedback').textContent='Copy is blocked. Press Command+C to copy the selected message.'}
+}
 async function refresh(){try{leadList=await api('/api/leads');el('total').textContent=leadList.length;el('needs').textContent=leadList.filter(x=>x.status==='NEEDS_INFORMATION').length;el('review').textContent=leadList.filter(x=>x.status==='CATALOG_REVIEW').length;el('leads').innerHTML=leadList.length?'':'<div class="empty">No inquiries yet.</div>';for(let lead of leadList){let btn=document.createElement('button');btn.className='lead'+(current?.id===lead.id?' active':'');let title=document.createElement('strong');title.textContent='Inquiry #'+lead.id+' · '+stageLabel(lead.status);let descr=document.createElement('small');descr.textContent=lead.customerMessage.slice(0,120);btn.append(title,descr);btn.onclick=()=>selectLead(lead.id);el('leads').appendChild(btn)}}catch(e){el('feedback').textContent=e.message}}
 function selectLead(id){current=leadList.find(x=>x.id===id)||current;if(!current)return;el('quoteEditor').hidden=true;el('status').value=current.status;el('note').value=current.internalNote||'';el('price').value=current.draftPrice??'';el('currency').value=current.draftCurrency||'USD';el('selectedSummary').innerHTML='';const b=document.createElement('span');b.className='badge';b.textContent=stageLabel(current.status);const p=document.createElement('p');p.textContent=current.customerMessage;const x=document.createElement('small');x.textContent='Information needed: '+(current.missingFields?.join(', ')||'none')+' · Seller approval required';el('selectedSummary').append(b,p,x);el('catalog').textContent='Catalog not checked for this inquiry.';el('catalog').className='empty';renderWheelSelection()}
 async function searchCatalog(){if(!current){el('feedback').textContent='Select an inquiry first';return}if(!current.diameterInches||!current.wheelConstruction||!current.finish){el('catalog').textContent='Add wheel diameter, construction and finish before searching.';return}
