@@ -2,17 +2,23 @@
 
 **AI-Powered Custom Wheel Sales Copilot**
 
-> **Status:** MVP em desenvolvimento · **Projeto:** portfólio / AI Builder · **Mercado:** rodas automotivas personalizadas · **Documentação:** português · **Exemplos:** dados fictícios
+> **Status:** MVP em desenvolvimento · **Contexto:** empresa do setor automotivo nos Estados Unidos · **Projeto:** solução aplicada e portfólio · **Dados demonstrativos:** fictícios
 
 ## O produto
 
-O **RimPilot** é um copiloto comercial para empresas que vendem rodas personalizadas. Seu objetivo é reduzir o tempo de trabalho entre a primeira solicitação e a aprovação ou recusa de um orçamento.
+O **RimPilot** é um copiloto comercial com inteligência artificial, concebido a partir de uma necessidade real de uma **empresa de rodas automotivas personalizadas sediada nos Estados Unidos**. Seu objetivo é reduzir o trabalho manual entre a primeira solicitação do cliente e a aprovação ou recusa de um orçamento.
 
 Os pedidos podem chegar por mensagens do Instagram ou por formulários de sites, cujas notificações chegam por e-mail. Clientes nem sempre informam todas as características da roda; às vezes precisam de orientação antes de escolher modelo, construção, tamanho e acabamento.
 
 O RimPilot ajudará o vendedor a **interpretar pedidos, localizar dados faltantes, consultar preços de fornecedores, calcular propostas, gerar PDFs e acompanhar negociações**. O vendedor continua responsável por confirmar informações comerciais e enviar as propostas.
 
-**Objetivo real:** menos consultas manuais a planilhas e menos retrabalho. A economia de tempo ainda precisa ser medida; não há alegação de uso em produção.
+**Objetivo de negócio:** reduzir consultas manuais a planilhas, acelerar a preparação de propostas e diminuir retrabalho. A economia de tempo ainda precisa ser medida; não há alegação de uso em produção.
+
+### Contexto real, demonstração com dados fictícios
+
+O projeto parte de um fluxo comercial existente: solicitações de clientes, especificações de rodas personalizadas, consulta a fornecedores, preparação de preços e acompanhamento de propostas. A solução está sendo desenvolvida para responder a essas necessidades, **mas ainda é um MVP, não uma implantação concluída**.
+
+Para proteger informações comerciais e a privacidade de terceiros, **os exemplos, nomes de clientes e fornecedores, mensagens, catálogos e preços apresentados no repositório e nas demonstrações são fictícios ou anonimizados**, conforme o caso. Não são divulgadas planilhas confidenciais nem informações identificáveis da empresa. Os dados demonstrativos não devem ser confundidos com preços comerciais praticados ou resultados reais.
 
 ## Fluxo do MVP
 
@@ -70,7 +76,7 @@ O RimPilot não fará certificação automática de encaixe automotivo. Informa�
 - Próxima ação sugerida, registros de retorno e versões anteriores do orçamento.
 - Gestão **até a decisão sobre a proposta** — sem pagamentos ou fabricação no MVP.
 
-### 5. Automação com n8n (foco AI Builder)
+### 5. Automação inteligente de processos
 
 - Receber texto via gatilho manual ou webhook de teste.
 - Utilizar um modelo de IA para produzir JSON estruturado.
@@ -79,7 +85,7 @@ O RimPilot não fará certificação automática de encaixe automotivo. Informa�
 - Encaminhar o resultado à revisão humana.
 - Registrar erros e casos que exigem intervenção.
 
-O **n8n orquestra os fluxos**; o **Java executa as regras comerciais**; o **PostgreSQL armazena os dados**. Make e Zapier poderão ser estudados, mas não serão dependências simultâneas do MVP.
+O **n8n orquestra os fluxos**; o **Java executa as regras comerciais**; o **PostgreSQL armazena os dados**. A comunicação é feita por APIs e webhooks, permitindo que as automações evoluam sem acoplar as regras comerciais a uma ferramenta específica.
 
 ## Tecnologias
 
