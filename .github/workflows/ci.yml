@@ -1,0 +1,35 @@
+name: Java CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: rimpilot
+          POSTGRES_PASSWORD: testpassword
+          POSTGRES_DB: quoteflow
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U rimpilot -d quoteflow"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DB_USERNAME: rimpilot
+      DB_PASSWORD: testpassword
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Run tests
+        run: ./mvnw --batch-mode test
