@@ -1,0 +1,26 @@
+package com.rimpilot.controller;
+
+import com.rimpilot.dto.*;
+import com.rimpilot.service.SalesLeadService;
+import jakarta.validation.Valid;
+import java.util.List;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/leads")
+public class SalesLeadController {
+    private final SalesLeadService service;
+    public SalesLeadController(SalesLeadService service) {this.service=service;}
+
+    @GetMapping public List<LeadResponse> list(){return service.list();}
+    @GetMapping("/{id}") public LeadResponse get(@PathVariable long id){return service.get(id);}
+    @PostMapping @ResponseStatus(HttpStatus.CREATED)
+    public LeadResponse create(@Valid @RequestBody IntakeAnalysisRequest request){
+        return service.create(request);
+    }
+    @PatchMapping("/{id}")
+    public LeadResponse review(@PathVariable long id,@Valid @RequestBody LeadReviewRequest request){
+        return service.review(id,request);
+    }
+}
