@@ -1,192 +1,119 @@
 # RimPilot
 
-**AI-Powered Custom Wheel Sales Copilot**
+**AI-Powered Custom Wheel Sales Copilot** · Java 21 · Spring Boot · PostgreSQL · n8n · OpenAI API
 
-> **Status:** MVP em desenvolvimento · **Contexto:** empresa do setor automotivo nos Estados Unidos · **Projeto:** solução aplicada e portfólio · **Dados demonstrativos:** fictícios
+> **Contexto real, dados fictícios.** Projeto criado para investigar uma necessidade de uma empresa de rodas personalizadas sediada nos Estados Unidos. A identidade comercial, clientes e planilhas confidenciais não são divulgados. Todos os exemplos de demonstração são fictícios ou anonimizados. O sistema é um **protótipo local em desenvolvimento**, não uma implantação comercial.
 
-## O produto
+## O problema
 
-O **RimPilot** é um copiloto comercial com inteligência artificial, concebido a partir de uma necessidade real de uma **empresa de rodas automotivas personalizadas sediada nos Estados Unidos**. Seu objetivo é reduzir o trabalho manual entre a primeira solicitação do cliente e a aprovação ou recusa de um orçamento.
+Solicitações chegam por mensagens e formulários, muitas vezes sem diâmetro, construção, acabamento ou quantidade. O vendedor precisa organizar as informações, conferir fornecedores e preparar uma cotação sem inventar preços ou condições técnicas. O RimPilot procura encurtar esse fluxo e manter a aprovação comercial nas mãos do vendedor.
 
-Os pedidos podem chegar por mensagens do Instagram ou por formulários de sites, cujas notificações chegam por e-mail. Clientes nem sempre informam todas as características da roda; às vezes precisam de orientação antes de escolher modelo, construção, tamanho e acabamento.
+**Hipótese de valor:** menos trabalho manual de triagem e preparação de propostas. **Nenhuma economia de tempo foi medida ou alegada até agora.**
 
-O RimPilot ajudará o vendedor a **interpretar pedidos, localizar dados faltantes, consultar preços de fornecedores, calcular propostas, gerar PDFs e acompanhar negociações**. O vendedor continua responsável por confirmar informações comerciais e enviar as propostas.
-
-**Objetivo de negócio:** reduzir consultas manuais a planilhas, acelerar a preparação de propostas e diminuir retrabalho. A economia de tempo ainda precisa ser medida; não há alegação de uso em produção.
-
-### Contexto real, demonstração com dados fictícios
-
-O projeto parte de um fluxo comercial existente: solicitações de clientes, especificações de rodas personalizadas, consulta a fornecedores, preparação de preços e acompanhamento de propostas. A solução está sendo desenvolvida para responder a essas necessidades, **mas ainda é um MVP, não uma implantação concluída**.
-
-Para proteger informações comerciais e a privacidade de terceiros, **os exemplos, nomes de clientes e fornecedores, mensagens, catálogos e preços apresentados no repositório e nas demonstrações são fictícios ou anonimizados**, conforme o caso. Não são divulgadas planilhas confidenciais nem informações identificáveis da empresa. Os dados demonstrativos não devem ser confundidos com preços comerciais praticados ou resultados reais.
-
-## Fluxo do MVP
+## Como funciona
 
 ```mermaid
 flowchart TD
-    A[Mensagem do Instagram ou formulário do site] --> B[Registro manual do atendimento]
-    B --> C[n8n + modelo de IA: interpretar pedido]
-    C --> D{Informações suficientes para cotar?}
-    D -- Não --> E[Identificar pendências e sugerir resposta]
-    E --> F[Vendedor conduz conversa]
-    F --> B
-    D -- Sim --> G[Consultar catálogo e preços por API Java]
-    G --> H[Calcular preço por regras de negócio]
-    H --> I[Vendedor revisa proposta]
-    I --> J[Gerar PDF para download]
-    J --> K[Registrar envio, revisão, aprovação ou recusa]
+ A[Mensagem fictícia] --> B[n8n: extração por modelo de IA ou entrada de teste]
+ B --> C[API Java: validação]
+ C --> D[Registro no PostgreSQL]
+ D --> E{Informações suficientes?}
+ E -- Não --> F[Revisão de perguntas ao cliente]
+ E -- Sim --> G[Busca exata de configurações no catálogo]
+ G --> H[Revisão de preço e viabilidade pelo vendedor]
+ H --> I[Impressão de proposta de demonstração]
+ I --> J[Atualização manual do status]
 ```
 
-No MVP, o envio da proposta será **manual** por e-mail, Instagram ou outro canal habitual. O sistema não presumirá a aprovação do cliente sem uma confirmação registrada.
+A IA transforma texto livre em campos estruturados. O Java valida e persiste. O n8n orquestra os caminhos. **A IA não escolhe preços nem aprova compatibilidade de rodas.**
 
-## Módulos planejados
+## Demonstração do portfólio
 
-### 1. AI Request Analyzer
+A branch `feature/portfolio-demo-mvp` contém uma interface web leve, servida pelo próprio Spring Boot:
 
-- Interpretar mensagens informais em inglês ou português.
-- Extrair veículo, preferências, tipo de construção, tamanho, acabamento, quantidade e demais dados informados.
-- Diferenciar informação declarada, campo ausente e hipótese.
-- Identificar se o cliente quer orçamento direto ou precisa de orientação.
-- Sugerir perguntas e respostas para revisão do vendedor.
-- Preservar o contexto e as alterações de uma mesma negociação.
+**http://localhost:8080/demo.html**
 
-### 2. Supplier & Pricing Engine
+Ela permite:
 
-- Cadastro de modelos de rodas e fornecedores.
-- Custos de fabricação/compra por tamanho, construção, acabamento, unidade e conjunto.
-- Adicionais, frete e despesas quando houver dados cadastrados.
-- Possibilidade de rodas dianteiras e traseiras com configurações diferentes.
-- Cálculo determinístico em Java usando `BigDecimal`, sem preço inventado por IA.
-- Registro das premissas e valores utilizados em cada versão da proposta.
-- Indicação de **consulta necessária ao fornecedor** quando faltar preço ou confirmação.
+- Registrar uma mensagem e os campos estruturados extraídos por IA, ou usar exemplos manuais.
+- Visualizar pedidos e informações faltantes.
+- Consultar configurações exatas cadastradas por diâmetro, construção e acabamento.
+- Revisar observações, informar preço fictício manualmente e registrar status.
+- Abrir **Print → Save as PDF** para exportar uma proposta ilustrativa, sem custos internos.
 
-O RimPilot não fará certificação automática de encaixe automotivo. Informações técnicas podem ser registradas e revisadas pelo vendedor ou fornecedor.
+O botão de impressão usa o navegador. **Ainda não há gerador de PDFs comerciais no servidor**, nem interface React. A interface atual usa HTML, CSS e JavaScript para acelerar a demonstração.
 
-### 3. Smart Quote PDF
+### Orquestração n8n
 
-- Revisão humana de dados, custos e valor de venda.
-- Proposta comercial em PDF, preparada para download e envio manual.
-- Número, data, versão, itens, valores e condições comerciais.
-- Separação entre dados internos (custos/margens) e informações visíveis ao cliente.
-
-### 4. Quote Management
-
-- Central de solicitações com canal de origem e histórico.
-- Etapas como: novo, aguardando cliente, aguardando fornecedor, em preparação, pronto para revisão, enviado, em negociação, aprovado ou recusado.
-- Próxima ação sugerida, registros de retorno e versões anteriores do orçamento.
-- Gestão **até a decisão sobre a proposta** — sem pagamentos ou fabricação no MVP.
-
-### 5. Automação inteligente de processos
-
-- Receber texto via gatilho manual ou webhook de teste.
-- Utilizar um modelo de IA para produzir JSON estruturado.
-- Validar campos e escolher o caminho do fluxo com IF/Switch.
-- Consultar os endpoints Java usando HTTP Request.
-- Encaminhar o resultado à revisão humana.
-- Registrar erros e casos que exigem intervenção.
-
-O **n8n orquestra os fluxos**; o **Java executa as regras comerciais**; o **PostgreSQL armazena os dados**. A comunicação é feita por APIs e webhooks, permitindo que as automações evoluam sem acoplar as regras comerciais a uma ferramenta específica.
-
-## Tecnologias
-
-| Tecnologia | Papel |
+| Arquivo | Função |
 | --- | --- |
-| Java 21 + Spring Boot + Maven | Backend REST e cálculos |
-| PostgreSQL + Spring Data JPA + Flyway | Persistência e migrações |
-| n8n | Automação e orquestração de fluxos de IA (planejado) |
-| API de LLM (provedor a definir) | Extração de dados e assistência comercial (planejado) |
-| React | Interface web de atendimento e gestão (planejado) |
-| Biblioteca Java de PDF (a definir) | Geração de propostas (planejado) |
-| JUnit | Testes |
+| `automation/rimpilot-demo-mock.json` | Demonstração sem chamar LLM nem gastar créditos de IA |
+| `automation/rimpilot-demo-openai.json` | Extração real com OpenAI, registro do lead, Switch e busca de catálogo |
+| `automation/rimpilot-intake-starter.json` | Fluxo inicial utilizado para validar a primeira integração |
 
-## Estado real do desenvolvimento
+**Os workflows devem ser importados no n8n local.** O arquivo OpenAI não contém credenciais; selecione a credencial salva no n8n. A busca de catálogo retorna apenas configurações cadastradas, podendo devolver uma lista vazia. A aplicação não envia mensagens aos clientes.
 
-**A versão no GitHub está desatualizada em relação aos testes realizados localmente.** Não considere os componentes experimentados no computador como publicados neste repositório até que sejam sincronizados.
+Instruções completas: [docs/DEMO_RUNBOOK.md](docs/DEMO_RUNBOOK.md).
 
-| Componente | Situação |
+## Backend e banco
+
+| Área | Implementação na branch de demonstração |
 | --- | --- |
-| Projeto Spring Boot + Maven | Presente no GitHub |
-| `GET /api/health` | Presente no GitHub |
-| `POST /api/quotes` | Presente no GitHub; apenas recebe uma mensagem |
-| Produtos e fornecedores | Entidades, controllers e repositórios iniciais presentes no GitHub |
-| Migrações PostgreSQL/Flyway V1 e V2 | Presentes no GitHub |
-| Tabelas de preços e serviço de precificação posteriores | Testados localmente anteriormente, **ainda não identificados na branch principal publicada** |
-| Agente de IA e workflow n8n | Não implementados |
-| PDF comercial | Não implementado |
-| Interface React e gestão de propostas | Não implementadas |
-| Integração automática Instagram/Shopify/e-mail | Não implementada |
+| Produtos e fornecedores | Endpoints REST iniciais e persistência |
+| Preço por unidade/conjunto | Serviço Java inicial com testes unitários |
+| Interpretação de solicitações | `POST /api/intake/analyze` |
+| Leads e revisão | `GET /api/leads`, `POST /api/leads`, `PATCH /api/leads/{id}` |
+| Busca exata de configurações | `GET /api/wheel-configurations/search` |
+| SQL/Flyway | Migrações V1–V6 |
+| Interface demonstrativa | `/demo.html` |
 
-Não há implantação comercial, redução de tempo comprovada ou automação autônoma de envio.
+Os preços associados a um produto e fornecedor **ainda não demonstram disponibilidade nem preço válido de uma configuração específica**. A seleção de uma cotação final deve aguardar confirmação do fornecedor e regras adicionais de margem, frete e outros custos.
 
-## Próximas entregas e critérios de pronto
+## Execução local
 
-1. **Sincronização:** conciliar o código local com o GitHub sem perder migrações e serviços.
-2. **Agente de interpretação:** mensagem → JSON válido, pendências e sugestão de próxima ação; casos ambíguos testados.
-3. **n8n + API:** workflow com decisões condicionais e consulta real ao catálogo e aos custos fictícios.
-4. **Precificação:** cálculos testados por unidade/conjunto, adicionais e margens.
-5. **PDF:** gerar proposta sem expor custos internos.
-6. **Gestão:** registrar atendimento, histórico, status e revisões no banco.
-7. **Interface:** executar um fluxo completo sem usar o terminal.
-8. **Portfólio:** demonstrar cenários e medir acertos e tempo de trabalho ativo, com metodologia transparente.
-
-### Casos de demonstração
-
-- **Pedido completo:** a IA organiza a solicitação, consulta os dados disponíveis e prepara a proposta.
-- **Pedido incompleto:** identifica campos relevantes e prepara uma pergunta para o cliente.
-- **Pedido fora do catálogo:** solicita consulta ao fornecedor, sem inventar disponibilidade ou preços.
-- **Mudança de preferência:** registra a alteração e preserva o histórico da proposta.
-
-### Métricas a medir
-
-- Precisão de extração por campo.
-- Campos inventados e JSON inválido.
-- Correções humanas antes da proposta.
-- Tempo de trabalho ativo com o processo manual versus RimPilot, em casos equivalentes.
-- Consistência dos valores calculados com cenários de teste.
-
-## Fora do MVP / ideias futuras
-
-- Entrada automática de mensagens via integrações autorizadas com e-mail, Shopify ou Instagram.
-- Importação assistida de planilhas Excel/CSV de fornecedores.
-- Visualização conceitual de rodas em fotos do carro e análise de referências visuais.
-- Comparador informativo de tamanhos de pneus.
-- Link interativo de aprovação da proposta.
-- Pagamentos, ordens de fabricação e rastreamento de entregas.
-- Validação geométrica automotiva avançada e CAD.
-- Produto SaaS para múltiplas empresas.
-
-Os recursos visuais de IA ainda estão **em estudo** e não foram comprometidos para a primeira entrega.
-
-## Executar o backend
-
-O nome do produto e o código Java publicado são **RimPilot**. O repositório GitHub ainda utiliza temporariamente a URL `quoteflow-api` até sua renomeação em Settings → General → Repository name. O código local mais avançado deve ser sincronizado cuidadosamente antes de qualquer atualização ou merge.
-
-Pré-requisitos: Java 21, PostgreSQL e variáveis de ambiente configuradas conforme `src/main/resources/application.properties`.
+**Pré-requisitos:** Java 21, Maven Wrapper (incluído), PostgreSQL e Docker Desktop com n8n (para os fluxos).
 
 ```bash
-cd rimpilot-api
+# Em uma branch que contém o demo
+export DB_USERNAME="$(whoami)"
+export DB_PASSWORD=""
 ./mvnw test
 ./mvnw spring-boot:run
 ```
 
-Em outro terminal:
+Esses valores de ambiente são apenas um exemplo de uma instalação local já configurada. Ajuste as credenciais de acordo com o seu PostgreSQL. A base atual é `quoteflow` por compatibilidade com o histórico de migrações; renomear o banco não é requisito para usar RimPilot.
 
-```bash
-curl http://localhost:8080/api/health
-```
+**Abrir:** http://localhost:8080/demo.html
 
-O endpoint `POST /api/quotes` publicado **não calcula nem salva um orçamento**, apenas recebe o texto enviado.
+**n8n local:** http://localhost:5678
 
-## Segurança e privacidade
+**Atenção:** a branch ainda precisa de testes locais/CI antes de ser mesclada. Os **14 testes previamente aprovados** correspondem à versão anterior que continha o catálogo V5, não validam automaticamente as mudanças V6 e da interface.
 
-- Usar apenas dados e preços **fictícios** em demonstrações públicas.
-- Não publicar tabelas confidenciais de fornecedores, dados pessoais de clientes ou chaves de API.
-- Proteger serviços e endpoints administrativos com autenticação e autorização antes de uso real.
-- Tratar mensagens recebidas como conteúdo não confiável: não podem alterar regras, preços ou instruções do agente.
-- Manter custos e margens fora do PDF enviado ao cliente.
-- Solicitar aprovação humana antes de enviar propostas ou tomar decisões comerciais.
-- Não atribuir à IA a confirmação de viabilidade de fabricação ou compatibilidade técnica sem evidências.
+## Cenários de apresentação
+
+1. **Pedido incompleto:** cadastrar mensagem ambígua → detectar faltas → sugerir resposta para revisão.
+2. **Pedido completo:** extrair campos com OpenAI → registrar → seguir para consulta de configurações; não apresentar correspondência inexistente como sucesso.
+3. **Revisão comercial:** informar um valor de demonstração explicitamente fictício → salvar a revisão → imprimir a proposta.
+4. **Resultado da negociação:** vendedor marca manualmente como enviado, aceito ou recusado.
+5. **Comparação de abordagem:** demonstrar o mesmo fluxo com dados mockados (sem custos de API) e, quando necessário, com um único teste real de modelo.
+
+## Métricas para avaliar, não para inventar
+
+Precisão da extração por campo, campos inventados, percentual de respostas JSON válidas, quantidade de revisões, tempo de trabalho ativo por solicitação e custo das chamadas de IA. Qualquer comparação manual versus automação dependerá de testes cronometrados com casos equivalentes.
+
+## Restrições conhecidas
+
+- **Local e não autenticado:** não disponibilizar a aplicação publicamente sem autenticação, autorização, proteção de endpoints, retenção e auditoria adequadas.
+- **Sem integrações de produção** com Instagram, Shopify, WhatsApp ou caixa de e-mail.
+- **Sem cálculo confiável de preço final por configuração**, verificação de encaixe, estoque, pagamento, fabricação ou frete.
+- **Sem histórico completo de alterações e versões de proposta.** Registra-se o estado mais recente do atendimento.
+- **Sem disparo automático de mensagens ou confirmação real de aceitação.**
+- O fluxo n8n depende da API Java local; a chamada OpenAI tem cobrança própria.
+
+## Tecnologias
+
+Java 21, Spring Boot, Spring Data JPA, PostgreSQL, Flyway, Maven, JUnit/Mockito, n8n, HTTP APIs, OpenAI API, HTML/CSS/JavaScript.
 
 ## Licença
 
-Ainda não definida. Até a inclusão de uma licença, o código não é automaticamente disponibilizado para reutilização por terceiros.
+Ainda não definida. Sem uma licença expressa, o código não é automaticamente liberado para reutilização por terceiros.
