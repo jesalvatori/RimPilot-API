@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="theme-color" content="#101010"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>RimPilot | Sales Copilot Demo</title>
+<title>RimPilot | Custom Wheel Sales Workspace</title>
 <style>
 :root{color-scheme:dark;--bg:#0b0b0b;--panel:#151515;--line:#343434;--muted:#b0b0b0;--text:#f5f5f4;--a:#eeeeeb;--b:#b8b8b5}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top right,#272727 0,#0b0b0b 58%);color:var(--text);font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;line-height:1.5}main{max-width:1220px;margin:0 auto;padding:28px}header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:21px;margin-bottom:26px}h1{margin:0;font-size:30px;letter-spacing:-1.2px}h2{font-size:17px;margin:0 0 15px}h3{font-size:14px;margin:16px 0 8px}.brand{font-size:22px;font-weight:850;letter-spacing:-.9px}.brand span{color:var(--a)}.eyebrow{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--a);font-weight:750}.muted,small{color:var(--muted)}.hero{display:flex;gap:25px;align-items:flex-end;justify-content:space-between;margin:0 0 25px}.hero p{max-width:720px;margin:8px 0 0;color:var(--muted)}.stamp{border:1px solid #6e6e6e;border-radius:30px;padding:8px 13px;color:var(--a);font-size:12px;white-space:nowrap}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.panel{border:1px solid var(--line);border-radius:17px;background:linear-gradient(155deg,#1d1d1d,#121212);padding:22px;box-shadow:0 15px 32px #0003}.panel.full{grid-column:1/-1}label{display:block;font-size:12px;color:#c8d5e9;font-weight:650;margin:12px 0 6px}input,textarea,select{width:100%;background:#111111;border:1px solid #424242;color:var(--text);border-radius:9px;padding:10px 12px;font:inherit;font-size:13px}textarea{resize:vertical;min-height:95px}button{cursor:pointer;font:inherit;border-radius:9px;border:1px solid #3c4c65;background:#262626;color:white;padding:10px 14px;font-weight:700}button:hover{border-color:var(--a)}button.primary{background:var(--a);color:#111111;border-color:var(--a)}button:disabled{opacity:.48;cursor:not-allowed}.buttons{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}.formcols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 13px}.cards{display:flex;gap:10px;flex-wrap:wrap}.metric{flex:1;min-width:110px;background:#1b1b1b;border:1px solid var(--line);border-radius:10px;padding:13px}.metric strong{display:block;font-size:23px}.metric small{font-size:11px}pre{background:#101010;border:1px solid #333333;border-radius:10px;padding:15px;overflow:auto;max-height:300px;font-size:11px;white-space:pre-wrap;overflow-wrap:anywhere}.badge{display:inline-block;border:1px solid #999999;color:var(--a);font-weight:700;border-radius:100px;padding:3px 10px;font-size:11px}.stack{display:grid;gap:9px;max-height:320px;overflow:auto}.lead{border:1px solid var(--line);background:#1b1b1b;text-align:left;display:block;width:100%;padding:13px;border-radius:11px}.lead strong{display:block}.lead small{display:block;font-weight:500}.lead.active{border-color:var(--a)}.notice{border-left:3px solid var(--a);padding:11px 14px;background:#202020;border-radius:5px;color:#f5f5f5;font-size:12px}.empty{color:var(--muted);padding:18px 0}.links{font-size:12px;color:var(--muted)}.links a{color:var(--a)}#feedback{min-height:20px;font-size:12px;color:var(--a)}#printSheet{display:none}.statusrow{display:flex;gap:6px;align-items:center;justify-content:space-between;flex-wrap:wrap}@media(max-width:850px){.grid{grid-template-columns:1fr}.panel.full{grid-column:auto}.hero{display:block}.stamp{display:inline-block;margin-top:15px}}@media print{body{background:white;color:black}main{display:none}#printSheet{display:block!important;max-width:740px;margin:45px auto;font-family:Arial,sans-serif;color:#161b23}#printSheet h1{font-size:30px}#printSheet table{border-collapse:collapse;width:100%;margin-top:25px}#printSheet td{padding:12px;border-bottom:1px solid #ccc}#printSheet footer{margin-top:45px;font-size:12px}}
@@ -43,71 +43,111 @@ button.primary{letter-spacing:.45px;text-transform:uppercase}
  #printSheet td{padding:8px;font-size:12px;border-bottom:1px solid #ddd}
  #printSheet .quote-total{text-align:right;font-weight:bold;font-size:18px;margin:18px 0}
 }
+
+/* Professional commercial workspace; existing API and form IDs unchanged. */
+:root{--bg:#0c0d0f;--panel:#181a1d;--line:#34383f;--muted:#b8bcc2;--text:#f6f7f8;--a:#e8e9eb}
+body{background:radial-gradient(ellipse at 95% 5%,#222326 0%,#0b0c0e 55%);letter-spacing:.01em}
+main{max-width:1340px;padding:26px 34px 56px}
+header{margin-bottom:22px;padding-bottom:21px}
+.hero{border:1px solid #383c41;border-radius:7px;min-height:330px;padding:55px 46px;align-items:flex-end}
+.hero>div:first-child{max-width:740px}
+.hero h1{max-width:700px;font-size:clamp(33px,4vw,55px);letter-spacing:-2px}
+.hero p{font-size:14px;line-height:1.7;color:#dedee0;max-width:600px}
+.hero::after{opacity:.65;right:16px;bottom:11px}
+.grid{gap:20px}
+.panel{background:linear-gradient(150deg,#1b1d20,#131517);border-color:#35383d;padding:28px;box-shadow:0 12px 32px #0005}
+.panel h2{font-size:17px;letter-spacing:.25px;text-transform:none;margin-bottom:13px}
+.panel h3{font-size:13px;color:#e5e7ea;letter-spacing:.2px}
+.panel p.muted{line-height:1.65}
+label{color:#d7d9dd;font-weight:600;font-size:12px;margin:15px 0 7px}
+input,textarea,select{background:#101113;border-color:#45494e;min-height:43px}
+input:focus,textarea:focus,select:focus{outline:2px solid #aeb3ba;outline-offset:1px}
+button{border-color:#575e68;background:#292c31;padding:11px 16px}
+button.primary{background:#eee;border-color:#eee}
+button:hover{background:#383d43}
+button.primary:hover{background:white}
+.metric{background:#101214;border-color:#363b41;padding:17px 14px}
+.metric strong{font-size:29px}
+.metric small{font-size:12px}
+.notice{background:#1c2226;border-left:3px solid #99a8b7;line-height:1.6}
+.stack{max-height:410px}
+.lead{background:#131619;padding:15px 16px}
+.lead strong{margin-bottom:3px}
+.lead.active{border-color:#dde0e3;background:#21252a}
+.badge{padding:4px 8px;background:#24282c;border-color:#7c858c;text-transform:none}
+.diagnostics{padding:16px 25px}
+.diagnostics summary{cursor:pointer;font-size:13px;font-weight:650;color:#c5c9cc}
+.diagnostics summary .muted{font-weight:400}
+.diagnostics details[open] .links{padding-top:12px}
+#feedback{padding-top:8px}
+@media(max-width:850px){main{padding:16px}.hero{padding:38px 25px}.panel{padding:19px}}
+@media(max-width:520px){.formcols{grid-template-columns:1fr}.hero{min-height:300px}.hero h1{font-size:34px}.cards{flex-direction:column}}
 </style></head>
 <body><main>
-<header><div class="brand">Rim<span>Pilot</span><small style="display:block;font-size:11px;letter-spacing:.3px;font-weight:500">AI-powered custom wheel sales desk</small></div><div class="stamp">INTERNAL DEMO · SAMPLE DATA</div></header>
-<section class="hero"><div><div class="eyebrow">Sales operations / AI automation</div><h1>Built for the perfect setup.</h1><p>A precision sales workspace for forged wheels. Organize customer specifications, check configurations and manage seller-reviewed quotes — from first inquiry to the final decision.</p></div><div class="stamp" id="health">Checking API…</div></section>
+<header><div class="brand">Rim<span>Pilot</span><small style="display:block;font-size:11px;letter-spacing:.3px;font-weight:500">Custom wheel sales workspace</small></div><div class="stamp">PRIVATE WORKSPACE · DEMO</div></header>
+<section class="hero"><div><div class="eyebrow">CUSTOM WHEEL SALES · QUOTE MANAGEMENT</div><h1>Every detail. One seamless quote.</h1><p>Manage custom wheel inquiries, review technical specifications and prepare client-ready proposals — all in one workspace.</p></div><div class="stamp" id="health">Checking API…</div></section>
 <div class="grid">
-<section class="panel"><h2>01 · Capture a request</h2><p class="muted" style="font-size:12px">Paste fictional customer text and provide structured fields extracted by AI (or enter them manually). Unspecified values should remain empty.</p>
-<label for="message">Customer message</label><textarea id="message">I need four 20-inch 2-piece forged wheels in brushed silver for my BMW M4.</textarea>
+<section class="panel"><h2>New inquiry</h2><p class="muted" style="font-size:12px">Review the customer request and specifications before saving. AI-extracted details can be supplied by the connected workflow.</p>
+<label for="message">Customer request</label><textarea id="message">I need four 20-inch 2-piece forged wheels in brushed silver for my BMW M4.</textarea>
 <div class="formcols">
-<div><label>Vehicle brand</label><input id="brand" value="BMW"></div><div><label>Vehicle model</label><input id="model" value="M4"></div>
-<div><label>Wheel diameter (in)</label><input id="diameter" type="number" value="20"></div><div><label>Quantity</label><input id="quantity" type="number" value="4"></div>
-<div><label>Construction</label><input id="construction" value="2-piece forged"></div><div><label>Finish</label><input id="finish" value="brushed silver"></div>
-</div><div class="buttons"><button class="primary" onclick="createLead()">Create lead</button><button onclick="loadSample(false)">Incomplete sample</button><button onclick="loadSample(true)">Complete sample</button></div></section>
-<section class="panel"><h2>02 · Live workflow results</h2><div class="cards"><div class="metric"><strong id="total">—</strong><small>Recorded leads</small></div><div class="metric"><strong id="needs">—</strong><small>Need information</small></div><div class="metric"><strong id="review">—</strong><small>In catalog review</small></div></div>
-<h3>Selected lead</h3><div id="selectedSummary" class="empty">Create or select a lead to inspect it.</div><h3>Matching configurations</h3><div id="catalog" class="empty">No catalog lookup yet.</div><div class="buttons"><button onclick="searchCatalog()">Search exact configurations</button></div><p class="muted" style="font-size:11px">A match is not a verified price or wheel fitment. The seller must confirm specifications and supplier pricing.</p></section>
-<section class="panel"><h2>03 · Seller's review queue</h2><div class="stack" id="leads"><div class="empty">No leads loaded.</div></div><div class="buttons"><button onclick="refresh()">Refresh queue</button></div></section>
-<section class="panel"><h2>04 · Human decision</h2><div class="notice">Commercial values are manual demo inputs. No margin calculation, supplier approval, fitment or customer delivery is claimed.</div>
-<label for="status">Current decision</label><select id="status"><option>NEEDS_INFORMATION</option><option>CATALOG_REVIEW</option><option>DRAFT</option><option>SENT</option><option>ACCEPTED</option><option>REJECTED</option></select>
-<label for="note">Private review note</label><textarea id="note" style="min-height:65px" placeholder="What needs to be checked with the supplier?"></textarea>
-<div class="formcols"><div><label>Manually reviewed draft price</label><input id="price" type="number" min="0" step=".01" placeholder="e.g. 2499.00"></div><div><label>Currency</label><select id="currency"><option>USD</option><option>EUR</option><option>BRL</option></select></div></div>
-<div class="buttons"><button class="primary" onclick="saveReview()">Save review</button><button onclick="prepareQuote()">Prepare Quote</button></div>
-<p class="muted" style="font-size:11px">Save the reviewed total first. Prepare Quote opens a local preview; it does not send anything to a customer.</p>
+<div><label>Vehicle make</label><input id="brand" value="BMW"></div><div><label>Vehicle model</label><input id="model" value="M4"></div>
+<div><label>Wheel diameter (inches)</label><input id="diameter" type="number" value="20"></div><div><label>Quantity</label><input id="quantity" type="number" value="4"></div>
+<div><label>Wheel construction</label><input id="construction" value="2-piece forged"></div><div><label>Requested finish</label><input id="finish" value="brushed silver"></div>
+</div><div class="buttons"><button class="primary" onclick="createLead()">Save inquiry</button><button onclick="loadSample(false)">Try incomplete request</button><button onclick="loadSample(true)">Try detailed request</button></div></section>
+<section class="panel"><h2>Inquiry overview</h2><div class="cards"><div class="metric"><strong id="total">—</strong><small>Total inquiries</small></div><div class="metric"><strong id="needs">—</strong><small>Awaiting details</small></div><div class="metric"><strong id="review">—</strong><small>Catalog review</small></div></div>
+<h3>Selected inquiry</h3><div id="selectedSummary" class="empty">Select an inquiry to view its details.</div><h3>Catalog availability</h3><div id="catalog" class="empty">Select an inquiry and search the catalog.</div><div class="buttons"><button onclick="searchCatalog()">Check matching configurations</button></div><p class="muted" style="font-size:11px">Catalog matches are references only. Confirm fitment, availability and supplier costs before quoting.</p></section>
+<section class="panel"><h2>Customer inquiries</h2><div class="stack" id="leads"><div class="empty">Loading inquiries…</div></div><div class="buttons"><button onclick="refresh()">Refresh inquiries</button></div></section>
+<section class="panel"><h2>Pricing & quote approval</h2><div class="notice">Confirm supplier costs and approve the selling price before preparing a proposal. AI pricing recommendations are planned but are not yet available.</div>
+<label for="status">Inquiry stage</label><select id="status"><option value="NEEDS_INFORMATION">Awaiting customer details</option><option value="CATALOG_REVIEW">Catalog / supplier review</option><option value="DRAFT">Quote in preparation</option><option value="SENT">Quote sent</option><option value="ACCEPTED">Accepted</option><option value="REJECTED">Declined</option></select>
+<label for="note">Internal notes</label><textarea id="note" style="min-height:65px" placeholder="Record supplier checks, fitment questions or commercial decisions."></textarea>
+<div class="formcols"><div><label>Approved quote total</label><input id="price" type="number" min="0" step=".01" placeholder="e.g. 4500.00"></div><div><label>Quote currency</label><select id="currency"><option>USD</option><option>EUR</option><option>BRL</option></select></div></div>
+<div class="buttons"><button class="primary" onclick="saveReview()">Save pricing & status</button><button onclick="prepareQuote()">Prepare Quote</button></div>
+<p class="muted" style="font-size:11px">Save a reviewed price to prepare the proposal. Finalizing opens a print-ready document; sending remains manual.</p>
 <div id="quoteEditor" class="quote-editor" hidden>
-<h3>Quote preparation · Seller review</h3>
-<div class="notice">Internal demo. The approved total comes from the saved lead. Images and extra quote details are kept in this browser session only.</div>
+<h3>Prepare customer proposal</h3>
+<div class="notice">Confirm the wheel image, front and rear specifications, and commercial terms. The proposal uses your saved selling price.</div>
 <div class="formcols">
-<div><label for="quoteCustomer">Customer name (optional)</label><input id="quoteCustomer" placeholder="Customer name"></div>
-<div><label for="quoteProject">Project / wheel model</label><input id="quoteProject" placeholder="Custom forged wheel project"></div>
-<div><label for="quoteFront">Front wheel specifications</label><input id="quoteFront" placeholder="e.g. 20 × 9.5 ET25"></div>
-<div><label for="quoteRear">Rear wheel specifications</label><input id="quoteRear" placeholder="e.g. 20 × 10.5 ET28"></div>
+<div><label for="quoteCustomer">Customer name</label><input id="quoteCustomer" placeholder="Customer name"></div>
+<div><label for="quoteProject">Project or wheel design</label><input id="quoteProject" placeholder="Custom forged wheel project"></div>
+<div><label for="quoteFront">Front wheels</label><input id="quoteFront" placeholder="e.g. 20 × 9.5 ET25"></div>
+<div><label for="quoteRear">Rear wheels</label><input id="quoteRear" placeholder="e.g. 20 × 10.5 ET28"></div>
 </div>
-<label for="quoteTerms">Shipping, lead time and commercial terms (seller-confirmed)</label>
-<textarea id="quoteTerms" placeholder="Specify only terms reviewed with the supplier and the customer." style="min-height:70px"></textarea>
-<label for="quoteImage">Wheel image (catalog photo or customer reference)</label><input id="quoteImage" type="file" accept="image/png,image/jpeg,image/webp">
-<label><input id="quoteConcept" type="checkbox" style="width:auto"> Label image as concept / visual reference</label>
+<label for="quoteTerms">Delivery, lead time & payment terms</label>
+<textarea id="quoteTerms" placeholder="Enter confirmed shipping, delivery estimates and payment conditions." style="min-height:70px"></textarea>
+<label for="quoteImage">Wheel photo or design reference</label><input id="quoteImage" type="file" accept="image/png,image/jpeg,image/webp">
+<label><input id="quoteConcept" type="checkbox" style="width:auto"> Image is a concept or customer reference</label>
 <div class="quote-preview-grid">
-<div><h3>Proposal preview</h3><div id="quoteSummary" class="notice"></div><p class="subtle">The amount below is the saved, seller-reviewed total; it is not calculated by AI.</p></div>
-<div class="quote-photo" id="quotePhoto"><small>No wheel photo selected</small></div>
+<div><h3>Quote preview</h3><div id="quoteSummary" class="notice"></div><p class="subtle">The price shown is the reviewed selling total, not an AI-generated estimate.</p></div>
+<div class="quote-photo" id="quotePhoto"><small>No wheel image attached</small></div>
 </div>
 <p id="quoteWarning" class="warning"></p>
-<div class="buttons"><button onclick="refreshQuotePreview()">Update preview</button><button class="primary" onclick="finalizeQuote()">Finalize Quote</button><button onclick="el('quoteEditor').hidden=true">Close preview</button></div>
-<p class="subtle">Finalize Quote opens the browser print dialog to save a PDF. No quote is sent and this demo does not save the image to the server.</p>
+<div class="buttons"><button onclick="refreshQuotePreview()">Refresh preview</button><button class="primary" onclick="finalizeQuote()">Finalize Quote</button><button onclick="el('quoteEditor').hidden=true">Close</button></div>
+<p class="subtle">Save the proposal as PDF using your browser. Nothing is sent automatically; uploaded images are temporary.</p>
 </div></section>
-<section class="panel full"><div class="statusrow"><h2>05 · API activity</h2><div class="links">n8n workflow → Spring Boot → PostgreSQL · <a href="/api/leads" target="_blank">View leads JSON</a></div></div><pre id="json">No request made yet.</pre><div id="feedback" role="status"></div></section>
+<section class="panel full diagnostics"><details><summary>Technical activity <span class="muted">· API & workflow diagnostics</span></summary><div class="links">n8n workflow → Spring Boot → PostgreSQL · <a href="/api/leads" target="_blank" rel="noopener">View inquiry data</a></div><pre id="json">No recent activity.</pre></details><div id="feedback" role="status" aria-live="polite"></div></section>
 </div></main>
-<section id="printSheet"><div class="quote-header"><div><div style="font-weight:900;font-style:italic;font-size:28px">RIMPILOT</div><h1 style="font-size:25px">CUSTOM WHEEL QUOTE</h1><p class="quote-subtitle">Seller-reviewed estimate · Demonstration document</p></div><img id="printWheelImage" class="quote-photo-print" hidden alt="Wheel visual reference"></div><div id="printQuoteCustomer"></div><table id="printTable"></table><div id="printQuoteTotal" class="quote-total"></div><div id="printQuoteTerms" class="quote-notes"></div><footer>Demo only · Not an invoice. Wheel fitment, supplier availability and commercial conditions require seller confirmation.</footer></section>
+<section id="printSheet"><div class="quote-header"><div><div style="font-weight:900;font-style:italic;font-size:28px">RIMPILOT</div><h1 style="font-size:25px">CUSTOM WHEEL PROPOSAL</h1><p class="quote-subtitle">Custom wheel proposal · Seller reviewed</p></div><img id="printWheelImage" class="quote-photo-print" hidden alt="Wheel visual reference"></div><div id="printQuoteCustomer"></div><table id="printTable"></table><div id="printQuoteTotal" class="quote-total"></div><div id="printQuoteTerms" class="quote-notes"></div><footer>Proposal preview · Not an invoice. Technical fitment, availability and commercial conditions require confirmation.</footer></section>
 <script>
+function stageLabel(status){return ({NEEDS_INFORMATION:'Awaiting customer details',CATALOG_REVIEW:'Catalog / supplier review',DRAFT:'Quote in preparation',SENT:'Quote sent',ACCEPTED:'Accepted',REJECTED:'Declined'})[status]||status||'New inquiry'}
 let current=null, leadList=[];
 const el=id=>document.getElementById(id);
 const val=id=>el(id).value.trim();
-function show(data,ok=true){el('json').textContent=typeof data==='string'?data:JSON.stringify(data,null,2);el('feedback').textContent=ok?'API response received':'Request failed';el('feedback').style.color=ok?'#eeeeeb':'#f28a8a';}
+function show(data,ok=true){el('json').textContent=typeof data==='string'?data:JSON.stringify(data,null,2);el('feedback').textContent=ok?'Changes loaded successfully':'Unable to complete the request';el('feedback').style.color=ok?'#eeeeeb':'#f28a8a';}
 async function api(url,opts){const res=await fetch(url,opts);const data=await res.json().catch(()=>({error:'Unable to parse API response'}));show(data,res.ok);if(!res.ok)throw new Error(data.detail||data.message||data.error||('HTTP '+res.status));return data}
 function payload(){let number=id=>val(id)?Number(val(id)):null;return {customerMessage:val('message'),vehicleBrand:val('brand')||null,vehicleModel:val('model')||null,vehicleYear:null,diameterInches:number('diameter'),wheelConstruction:val('construction')||null,finish:val('finish')||null,quantity:number('quantity'),wheelModel:null,stylePreference:null}}
 function loadSample(full){el('message').value=full?'I need four 20-inch 2-piece forged wheels in brushed silver for my BMW M4.':'I am looking for new custom wheels for my BMW M4. Any recommendations?';el('brand').value='BMW';el('model').value='M4';el('diameter').value=full?'20':'';el('quantity').value=full?'4':'';el('construction').value=full?'2-piece forged':'';el('finish').value=full?'brushed silver':''}
 async function createLead(){try{const data=await api('/api/leads',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload())});current=data;await refresh();selectLead(data.id)}catch(e){el('feedback').textContent=e.message}}
-async function refresh(){try{leadList=await api('/api/leads');el('total').textContent=leadList.length;el('needs').textContent=leadList.filter(x=>x.status==='NEEDS_INFORMATION').length;el('review').textContent=leadList.filter(x=>x.status==='CATALOG_REVIEW').length;el('leads').innerHTML=leadList.length?'':'<div class="empty">No leads saved.</div>';for(let lead of leadList){let btn=document.createElement('button');btn.className='lead'+(current?.id===lead.id?' active':'');let title=document.createElement('strong');title.textContent='#'+lead.id+' · '+lead.status;let descr=document.createElement('small');descr.textContent=lead.customerMessage.slice(0,120);btn.append(title,descr);btn.onclick=()=>selectLead(lead.id);el('leads').appendChild(btn)}}catch(e){el('feedback').textContent=e.message}}
-function selectLead(id){current=leadList.find(x=>x.id===id)||current;if(!current)return;el('quoteEditor').hidden=true;el('status').value=current.status;el('note').value=current.internalNote||'';el('price').value=current.draftPrice??'';el('currency').value=current.draftCurrency||'USD';el('selectedSummary').innerHTML='';const b=document.createElement('span');b.className='badge';b.textContent=current.status;const p=document.createElement('p');p.textContent=current.customerMessage;const x=document.createElement('small');x.textContent='Missing: '+(current.missingFields?.join(', ')||'none')+' · Human review: YES';el('selectedSummary').append(b,p,x);el('catalog').textContent='No lookup for this lead yet.';el('catalog').className='empty'}
-async function searchCatalog(){if(!current){el('feedback').textContent='Select a lead first';return}if(!current.diameterInches||!current.wheelConstruction||!current.finish){el('catalog').textContent='Cannot search: diameter, construction and finish are required.';return}
-let qs=new URLSearchParams({diameterInches:current.diameterInches,construction:current.wheelConstruction,finish:current.finish});try{let items=await api('/api/wheel-configurations/search?'+qs);el('catalog').className='';el('catalog').textContent=items.length?items.map(x=>'Configuration #'+x.configurationId+' · Product '+x.productId+' · Supplier '+x.supplierId+' · PRICE NOT VERIFIED').join('\n'):'No exact configuration match. Ask supplier or update catalog.'}catch(e){el('feedback').textContent=e.message}}
-async function saveReview(){if(!current){el('feedback').textContent='Select a lead first';return}let price=val('price')?Number(val('price')):null;try{const updated=await api('/api/leads/'+current.id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({status:val('status'),internalNote:val('note')||null,draftPrice:price,draftCurrency:price===null?null:val('currency')})});current=updated;await refresh();selectLead(updated.id)}catch(e){el('feedback').textContent=e.message}}
+async function refresh(){try{leadList=await api('/api/leads');el('total').textContent=leadList.length;el('needs').textContent=leadList.filter(x=>x.status==='NEEDS_INFORMATION').length;el('review').textContent=leadList.filter(x=>x.status==='CATALOG_REVIEW').length;el('leads').innerHTML=leadList.length?'':'<div class="empty">No inquiries yet.</div>';for(let lead of leadList){let btn=document.createElement('button');btn.className='lead'+(current?.id===lead.id?' active':'');let title=document.createElement('strong');title.textContent='Inquiry #'+lead.id+' · '+stageLabel(lead.status);let descr=document.createElement('small');descr.textContent=lead.customerMessage.slice(0,120);btn.append(title,descr);btn.onclick=()=>selectLead(lead.id);el('leads').appendChild(btn)}}catch(e){el('feedback').textContent=e.message}}
+function selectLead(id){current=leadList.find(x=>x.id===id)||current;if(!current)return;el('quoteEditor').hidden=true;el('status').value=current.status;el('note').value=current.internalNote||'';el('price').value=current.draftPrice??'';el('currency').value=current.draftCurrency||'USD';el('selectedSummary').innerHTML='';const b=document.createElement('span');b.className='badge';b.textContent=stageLabel(current.status);const p=document.createElement('p');p.textContent=current.customerMessage;const x=document.createElement('small');x.textContent='Information needed: '+(current.missingFields?.join(', ')||'none')+' · Seller approval required';el('selectedSummary').append(b,p,x);el('catalog').textContent='Catalog not checked for this inquiry.';el('catalog').className='empty'}
+async function searchCatalog(){if(!current){el('feedback').textContent='Select an inquiry first';return}if(!current.diameterInches||!current.wheelConstruction||!current.finish){el('catalog').textContent='Add wheel diameter, construction and finish before searching.';return}
+let qs=new URLSearchParams({diameterInches:current.diameterInches,construction:current.wheelConstruction,finish:current.finish});try{let items=await api('/api/wheel-configurations/search?'+qs);el('catalog').className='';el('catalog').textContent=items.length?items.map(x=>'Configuration #'+x.configurationId+' · Product '+x.productId+' · Supplier '+x.supplierId+' · Supplier price not confirmed').join('\n'):'No exact catalog match. Check custom-order availability with your supplier.'}catch(e){el('feedback').textContent=e.message}}
+async function saveReview(){if(!current){el('feedback').textContent='Select an inquiry first';return}let price=val('price')?Number(val('price')):null;try{const updated=await api('/api/leads/'+current.id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({status:val('status'),internalNote:val('note')||null,draftPrice:price,draftCurrency:price===null?null:val('currency')})});current=updated;await refresh();selectLead(updated.id)}catch(e){el('feedback').textContent=e.message}}
 let quoteImageData=null,quoteLeadId=null;
 function money(value,currency){try{return new Intl.NumberFormat('en-US',{style:'currency',currency:currency||'USD'}).format(Number(value))}catch{return (currency||'USD')+' '+Number(value).toFixed(2)}}
 function prepareQuote(){
- if(!current){el('feedback').textContent='Select a lead first';return}
+ if(!current){el('feedback').textContent='Select an inquiry first';return}
  if(current.draftPrice==null || !current.draftCurrency || !Number.isFinite(Number(current.draftPrice)) || Number(current.draftPrice)<0){
- el('feedback').textContent='Enter a reviewed total and click Save review before preparing the quote.';return}
+ el('feedback').textContent='Save the approved total before preparing the proposal.';return}
  if(quoteLeadId!==current.id){quoteLeadId=current.id;quoteImageData=null;el('quoteImage').value='';el('quoteCustomer').value='';el('quoteProject').value=current.wheelModel||'Custom forged wheels';el('quoteFront').value='';el('quoteRear').value='';el('quoteTerms').value='';el('quoteConcept').checked=false}
  el('quoteEditor').hidden=false;refreshQuotePreview();el('quoteEditor').scrollIntoView({behavior:'smooth',block:'start'});
 }
@@ -115,12 +155,12 @@ function refreshQuotePreview(){
  if(!current)return;
  const vehicle=[current.vehicleBrand,current.vehicleModel,current.vehicleYear].filter(Boolean).join(' ')||'Not specified';
  const dims=current.diameterInches?current.diameterInches+' inches':'To confirm';
- el('quoteSummary').textContent='Quote #'+current.id+' | '+vehicle+' | '+dims+' | '+(current.wheelConstruction||'Construction to confirm')+' | '+(current.finish||'Finish to confirm')+' | Quantity '+(current.quantity??'to confirm')+' | Reviewed total '+money(current.draftPrice,current.draftCurrency);
+ el('quoteSummary').textContent='Proposal #'+current.id+' | '+vehicle+' | '+dims+' | '+(current.wheelConstruction||'Construction to confirm')+' | '+(current.finish||'Finish to confirm')+' | Quantity '+(current.quantity??'to confirm')+' | Approved total '+money(current.draftPrice,current.draftCurrency);
  const photo=el('quotePhoto');photo.replaceChildren();
  if(quoteImageData){const img=document.createElement('img');img.src=quoteImageData;img.alt='Selected wheel photo';photo.append(img)}
- else {const msg=document.createElement('small');msg.textContent='No wheel photo selected';photo.append(msg)}
+ else {const msg=document.createElement('small');msg.textContent='No wheel image attached';photo.append(msg)}
  const missing=[!val('quoteCustomer')?'Customer name':'',!val('quoteFront')?'Front specification':'',!val('quoteRear')?'Rear specification':'',!val('quoteTerms')?'Commercial terms':''].filter(Boolean);
- el('quoteWarning').textContent=missing.length?'Review before finalizing: '+missing.join(', ')+'.':'Review specifications and supplier confirmation before sending.';
+ el('quoteWarning').textContent=missing.length?'Confirm before finalizing: '+missing.join(', ')+'.':'Verify supplier confirmation and technical details before sending.';
 }
 el('quoteImage').addEventListener('change',function(){
  const file=this.files[0];if(!file){quoteImageData=null;refreshQuotePreview();return}
@@ -129,10 +169,10 @@ el('quoteImage').addEventListener('change',function(){
 });
 function finalizeQuote(){
  if(!current||quoteLeadId!==current.id||current.draftPrice==null){el('feedback').textContent='Prepare a reviewed quote first';return}
- if(!window.confirm('Have you reviewed the specifications, price, shipping and terms? This will open the PDF print dialog, not send the quote.'))return;
+ if(!window.confirm('Have you confirmed specifications, price, shipping and terms? This opens the print dialog; nothing is sent automatically.'))return;
  const customer=val('quoteCustomer'),project=val('quoteProject')||'Custom forged wheels';
- const p=el('printQuoteCustomer');p.textContent='Quote #'+current.id+(customer?'  |  Prepared for: '+customer:'')+'  |  Project: '+project;
- const lines=[['Vehicle',[current.vehicleBrand,current.vehicleModel,current.vehicleYear].filter(Boolean).join(' ')||'To confirm'],['Construction',current.wheelConstruction||'To confirm'],['Diameter',current.diameterInches?current.diameterInches+' inches':'To confirm'],['Finish',current.finish||'To confirm'],['Front wheel configuration',val('quoteFront')||'To confirm'],['Rear wheel configuration',val('quoteRear')||'To confirm'],['Quantity',current.quantity??'To confirm'],['Reviewed quote total',money(current.draftPrice,current.draftCurrency)]];
+ const p=el('printQuoteCustomer');p.textContent='Proposal #'+current.id+(customer?'  |  Prepared for: '+customer:'')+'  |  Project: '+project;
+ const lines=[['Vehicle',[current.vehicleBrand,current.vehicleModel,current.vehicleYear].filter(Boolean).join(' ')||'To confirm'],['Construction',current.wheelConstruction||'To confirm'],['Diameter',current.diameterInches?current.diameterInches+' inches':'To confirm'],['Finish',current.finish||'To confirm'],['Front wheel configuration',val('quoteFront')||'To confirm'],['Rear wheel configuration',val('quoteRear')||'To confirm'],['Quantity',current.quantity??'To confirm'],['Approved quote total',money(current.draftPrice,current.draftCurrency)]];
  const t=el('printTable');t.replaceChildren();let heading=t.insertRow();for(const label of ['Description','Details']){const th=document.createElement('th');th.textContent=label;heading.append(th)}
  for(const [key,value] of lines){const row=t.insertRow();row.insertCell().textContent=key;row.insertCell().textContent=value}
  el('printQuoteTotal').textContent='Total: '+money(current.draftPrice,current.draftCurrency);
