@@ -348,7 +348,14 @@ function phoneCountryChanged(prefix){
  el(prefix+'DialWrap').hidden=!custom;
 }
 function composePhone(prefix){
- const digits=el(prefix+'Phone').value.replace(/\D/g,'');
+ const input=el(prefix+'Phone');
+ const digits=input.value.replace(/\D/g,'');
+ const currentCode=el(prefix+'Country').value==='__other'?el(prefix+'Dial').value:el(prefix+'Country').value;
+ // Preserve a saved international value when the seller edits only name/email.
+ if(prefix==='editCustomer' && input.dataset.originalPhone &&
+    input.dataset.initialDigits===digits && input.dataset.initialCode===currentCode){
+   return input.dataset.originalPhone;
+ }
  if(!digits)return null;
  const code=el(prefix+'Country').value==='__other'?el(prefix+'Dial').value:el(prefix+'Country').value;
  if(!/^[1-9]\d{0,2}$/.test(code))throw new Error('Select a country code for the phone number.');
@@ -367,6 +374,10 @@ function populatePhone(prefix,international){
   else{el(prefix+'Phone').value=raw}
  }
  phoneCountryChanged(prefix);
+ const input=el(prefix+'Phone');
+ input.dataset.originalPhone=international||'';
+ input.dataset.initialDigits=input.value;
+ input.dataset.initialCode=el(prefix+'Country').value==='__other'?el(prefix+'Dial').value:el(prefix+'Country').value;
 }
 function switchWorkspace(view){
  const customers=view==='customers';
