@@ -4,6 +4,7 @@ import com.rimpilot.dto.*;
 import com.rimpilot.model.SalesLead;
 import com.rimpilot.repository.SalesLeadRepository;
 import java.util.List;
+import java.time.LocalDateTime;
 import java.util.Set;
 import java.math.BigDecimal;
 import org.springframework.http.HttpStatus;
@@ -75,6 +76,20 @@ public class SalesLeadService {
     }
 
     public LeadResponse get(long id) { return toResponse(find(id)); }
+
+    @Transactional
+    public LeadResponse setCompleted(long id, boolean completed) {
+        SalesLead lead = find(id);
+        lead.setCompletedAt(completed ? (lead.getCompletedAt() == null ? LocalDateTime.now() : lead.getCompletedAt()) : null);
+        return toResponse(repository.save(lead));
+    }
+
+    @Transactional
+    public void delete(long id) {
+        SalesLead lead = find(id);
+        repository.delete(lead);
+    }
+
 
     @Transactional
     public LeadResponse review(long id, LeadReviewRequest review) {
