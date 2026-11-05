@@ -106,12 +106,44 @@ button.primary:hover{background:white}
 .intake-preview h3{margin:0}
 .intake-preview .notice{margin-top:16px}
 #intakeFeedback{min-height:18px}
+
+.workspace-tabs{display:flex;gap:8px;margin-bottom:22px;border-bottom:1px solid #3a3d40;padding-bottom:12px}
+.workspace-tab{font-size:13px;font-weight:700;padding:11px 20px;background:transparent;border:1px solid #454a50;color:#c8ccd2}
+.workspace-tab.active{background:#eff0f1;color:#151515;border-color:#eff0f1}
+.workspace-tab span{opacity:.75;margin-left:6px}
+.workspace-view[hidden]{display:none!important}
+#workspaceCustomers{align-items:start}
+#customersPanel{order:0}#overviewPanel{order:1}#pricingPanel{order:2}#wheelSelectionPanel{order:3}#diagnosticsPanel{order:4}
+.customer-filters{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:15px}
+.filter-chip{font-size:11px;padding:8px 10px;background:#22262b}
+.filter-chip.active{background:#e6e8ec;color:#181a1d;border-color:#e6e8ec}
+.lead-row{display:flex;gap:8px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap}
+.lead-status{font-size:11px;display:inline-block;padding:4px 7px;border-radius:3px;border:1px solid transparent;font-weight:700}
+.lead{border-left-width:4px}
+.lead-status.tone-amber{color:#f8d27a;background:#47351a;border-color:#9e772c}
+.lead.tone-amber{border-left-color:#e4b652}
+.lead-status.tone-purple{color:#d7c4ff;background:#34294b;border-color:#7a61a4}
+.lead.tone-purple{border-left-color:#a48ad0}
+.lead-status.tone-neutral{color:#e2e6e9;background:#30383e;border-color:#62717a}
+.lead.tone-neutral{border-left-color:#8d9ba6}
+.lead-status.tone-blue{color:#a7d7ff;background:#193a54;border-color:#3d85b5}
+.lead.tone-blue{border-left-color:#5aa7e7}
+.lead-status.tone-green{color:#a8ebc7;background:#1b4532;border-color:#388c64}
+.lead.tone-green{border-left-color:#5bc08e}
+.lead-status.tone-gray{color:#c3c5c7;background:#2a2c30;border-color:#5d6167}
+.lead.tone-gray{border-left-color:#6f747b}
+#customersPanel .lead{margin-bottom:5px}
+.customer-save{display:flex;align-items:end;padding-top:12px}
+.customer-save button{width:100%}
+.section-separator{border-top:1px solid var(--line);margin:20px 0}
+@media(max-width:650px){.workspace-tabs{flex-wrap:wrap}.workspace-tab{flex:1}.lead-row{gap:5px}}
 </style></head>
 <body><main>
 <header><div class="brand">Rim<span>Pilot</span><small style="display:block;font-size:11px;letter-spacing:.3px;font-weight:500">Custom wheel sales workspace</small></div><div class="stamp">PRIVATE WORKSPACE · DEMO</div></header>
 <section class="hero"><div><div class="eyebrow">CUSTOM WHEEL SALES · QUOTE MANAGEMENT</div><h1>Every detail. One seamless quote.</h1><p>Manage custom wheel inquiries, review technical specifications and prepare client-ready proposals — all in one workspace.</p></div><div class="stamp" id="health">Checking API…</div></section>
-<div class="grid">
-<section class="panel" id="intakePanel"><h2>New inquiry</h2><p class="muted" style="font-size:12px">Paste a customer's message. RimPilot extracts the details, identifies what is missing and prepares the next step for seller review.</p>
+<nav class="workspace-tabs" aria-label="RimPilot sections"><button id="tabNew" class="workspace-tab active" aria-selected="true" onclick="switchWorkspace('new')">New inquiry</button><button id="tabCustomers" class="workspace-tab" aria-selected="false" onclick="switchWorkspace('customers')">Customers <span id="navCustomerCount"></span></button></nav>
+<div class="grid workspace-view" id="workspaceNew">
+<section class="panel full" id="intakePanel"><h2>New inquiry</h2><p class="muted" style="font-size:12px">Paste a customer's message. RimPilot extracts the details, identifies what is missing and prepares the next step for seller review.</p>
 <label for="message">Customer message</label><textarea id="message" placeholder="Paste a new customer message from Instagram, email or the website..." maxlength="10000"></textarea>
 <div class="buttons"><button class="primary" id="analyzeInquiryButton" onclick="analyzeCustomerMessage()">Analyze inquiry</button></div>
 <p class="muted" id="intakeFeedback" role="status" aria-live="polite" style="font-size:12px"></p>
@@ -130,13 +162,20 @@ button.primary:hover{background:white}
   </div>
   <label for="stylePreference">Style preferences</label><input id="stylePreference" placeholder="Not provided">
   <div class="notice" id="intakeMissing"></div>
+  <div class="formcols">
+    <div><label for="newCustomerName">Customer name (optional)</label><input id="newCustomerName" maxlength="160" placeholder="e.g. John Smith"></div>
+    <div><label for="newCustomerEmail">Customer email (optional)</label><input id="newCustomerEmail" type="email" maxlength="254" placeholder="name@example.com"></div>
+    <div><label for="newCustomerPhone">Phone / WhatsApp (optional)</label><input id="newCustomerPhone" maxlength="50" placeholder="Phone number"></div>
+  </div>
   <label for="intakeReply">Suggested English reply (review before sending)</label>
   <textarea id="intakeReply" rows="4" placeholder="No reply needed yet"></textarea>
   <div class="buttons"><button type="button" onclick="copyIntakeReply()">Copy reply</button><button class="primary" id="saveAnalyzedButton" type="button" onclick="saveAnalyzedInquiry()">Save inquiry to queue</button><button type="button" onclick="resetNewInquiry()">Cancel</button></div>
   <p class="muted" style="font-size:11px">Nothing is sent automatically. Unspecified fields stay blank. The suggestion is not a quote or a verified fitment recommendation.</p>
 </div>
 </section>
-<section class="panel"><h2>Inquiry overview</h2><div class="cards"><div class="metric"><strong id="total">—</strong><small>Total inquiries</small></div><div class="metric"><strong id="needs">—</strong><small>Awaiting details</small></div><div class="metric"><strong id="review">—</strong><small>Catalog review</small></div></div>
+</div>
+<div class="grid workspace-view" id="workspaceCustomers" hidden>
+<section class="panel" id="overviewPanel"><h2>Inquiry overview</h2><div class="cards"><div class="metric"><strong id="total">—</strong><small>Total inquiries</small></div><div class="metric"><strong id="needs">—</strong><small>Awaiting details</small></div><div class="metric"><strong id="review">—</strong><small>Catalog review</small></div></div>
 <h3>Selected inquiry</h3><div id="selectedSummary" class="empty">Select an inquiry to view its details.</div><h3>Catalog availability</h3><div id="catalog" class="empty">Select an inquiry and search the catalog.</div><div class="buttons"><button onclick="searchCatalog()">Check matching configurations</button></div><p class="muted" style="font-size:11px">Catalog matches are references only. Confirm fitment, availability and supplier costs before quoting.</p></section>
 
 <section class="panel full" id="wheelSelectionPanel">
@@ -161,8 +200,20 @@ button.primary:hover{background:white}
     </div>
   </div>
 </section>
-<section class="panel"><h2>Customer inquiries</h2><div class="stack" id="leads"><div class="empty">Loading inquiries…</div></div><div class="buttons"><button onclick="refresh()">Refresh inquiries</button></div></section>
-<section class="panel"><h2>Pricing & quote approval</h2><div class="notice">Confirm supplier costs and approve the selling price before preparing a proposal. AI pricing recommendations are planned but are not yet available.</div>
+<section class="panel" id="customersPanel"><h2>Customer inquiries</h2>
+<p class="muted" style="font-size:12px">Choose a customer to review contact details, request and next steps.</p>
+<div class="customer-filters" role="group" aria-label="Filter inquiries">
+<button id="filterAll" class="filter-chip active" type="button" onclick="filterCustomers('ALL')">All</button>
+<button id="filterNeeds" class="filter-chip" type="button" onclick="filterCustomers('NEEDS_INFORMATION')">Information needed</button>
+<button id="filterReview" class="filter-chip" type="button" onclick="filterCustomers('CATALOG_REVIEW')">Catalog review</button>
+<button id="filterSent" class="filter-chip" type="button" onclick="filterCustomers('SENT')">Quote sent</button></div><div class="stack" id="leads"><div class="empty">Loading inquiries…</div></div><div class="buttons"><button onclick="refresh()">Refresh inquiries</button></div></section>
+<section class="panel" id="pricingPanel"><h2>Customer details & quote approval</h2>
+<div class="formcols">
+ <div><label for="editCustomerName">Customer name</label><input id="editCustomerName" maxlength="160" placeholder="Customer name"></div>
+ <div><label for="editCustomerEmail">Email</label><input id="editCustomerEmail" type="email" maxlength="254" placeholder="name@example.com"></div>
+ <div><label for="editCustomerPhone">Phone / WhatsApp</label><input id="editCustomerPhone" maxlength="50" placeholder="Phone number"></div>
+ <div class="customer-save"><button type="button" onclick="saveCustomerContact()">Save contact details</button></div>
+</div><div class="section-separator"></div><h3>Quote approval</h3><div class="notice">Confirm supplier costs and approve the selling price before preparing a proposal. AI pricing recommendations are planned but are not yet available.</div>
 <label for="status">Inquiry stage</label><select id="status"><option value="NEEDS_INFORMATION">Awaiting customer details</option><option value="CATALOG_REVIEW">Catalog / supplier review</option><option value="DRAFT">Quote in preparation</option><option value="SENT">Quote sent</option><option value="ACCEPTED">Accepted</option><option value="REJECTED">Declined</option></select>
 <label for="note">Internal notes</label><textarea id="note" style="min-height:65px" placeholder="Record supplier checks, fitment questions or commercial decisions."></textarea>
 <div class="formcols"><div><label>Approved quote total</label><input id="price" type="number" min="0" step=".01" placeholder="e.g. 4500.00"></div><div><label>Quote currency</label><select id="currency"><option>USD</option><option>EUR</option><option>BRL</option></select></div></div>
@@ -189,10 +240,48 @@ button.primary:hover{background:white}
 <div class="buttons"><button onclick="refreshQuotePreview()">Refresh preview</button><button class="primary" onclick="finalizeQuote()">Finalize Quote</button><button onclick="el('quoteEditor').hidden=true">Close</button></div>
 <p class="subtle">Save the proposal as PDF using your browser. Nothing is sent automatically; uploaded images are temporary.</p>
 </div></section>
-<section class="panel full diagnostics"><details><summary>Technical activity <span class="muted">· API & workflow diagnostics</span></summary><div class="links">n8n workflow → Spring Boot → PostgreSQL · <a href="/api/leads" target="_blank" rel="noopener">View inquiry data</a></div><pre id="json">No recent activity.</pre></details><div id="feedback" role="status" aria-live="polite"></div></section>
+<section class="panel full diagnostics" id="diagnosticsPanel"><details><summary>Technical activity <span class="muted">· API & workflow diagnostics</span></summary><div class="links">n8n workflow → Spring Boot → PostgreSQL · <a href="/api/leads" target="_blank" rel="noopener">View inquiry data</a></div><pre id="json">No recent activity.</pre></details><div id="feedback" role="status" aria-live="polite"></div></section>
 </div></main>
 <section id="printSheet"><div class="quote-header"><div><div style="font-weight:900;font-style:italic;font-size:28px">RIMPILOT</div><h1 style="font-size:25px">CUSTOM WHEEL PROPOSAL</h1><p class="quote-subtitle">Custom wheel proposal · Seller reviewed</p></div><img id="printWheelImage" class="quote-photo-print" hidden alt="Wheel visual reference"></div><div id="printQuoteCustomer"></div><table id="printTable"></table><div id="printQuoteTotal" class="quote-total"></div><div id="printQuoteTerms" class="quote-notes"></div><footer>Proposal preview · Not an invoice. Technical fitment, availability and commercial conditions require confirmation.</footer></section>
 <script>
+function switchWorkspace(view){
+ const customers=view==='customers';
+ el('workspaceNew').hidden=customers;el('workspaceCustomers').hidden=!customers;
+ el('tabNew').classList.toggle('active',!customers);el('tabCustomers').classList.toggle('active',customers);
+ el('tabNew').setAttribute('aria-selected',String(!customers));el('tabCustomers').setAttribute('aria-selected',String(customers));
+}
+let customerFilter='ALL';
+function filterCustomers(value){
+ customerFilter=value;
+ for(const [name,status] of [['All','ALL'],['Needs','NEEDS_INFORMATION'],['Review','CATALOG_REVIEW'],['Sent','SENT']])
+  el('filter'+name).classList.toggle('active',status===value);
+ renderCustomerQueue();
+}
+function statusTone(status){
+ return ({NEEDS_INFORMATION:'tone-amber',CATALOG_REVIEW:'tone-purple',DRAFT:'tone-neutral',SENT:'tone-blue',ACCEPTED:'tone-green',REJECTED:'tone-gray'})[status]||'tone-neutral';
+}
+function renderCustomerQueue(){
+ const host=el('leads');host.replaceChildren();
+ const visible=customerFilter==='ALL'?leadList:leadList.filter(l=>l.status===customerFilter);
+ if(!visible.length){const e=document.createElement('div');e.className='empty';e.textContent='No customers in this view.';host.append(e)}
+ for(const lead of visible){
+  const btn=document.createElement('button');btn.className='lead '+statusTone(lead.status)+(current?.id===lead.id?' active':'');
+  const row=document.createElement('div');row.className='lead-row';
+  const title=document.createElement('strong');title.textContent=lead.customerName||'Unnamed customer · #'+lead.id;
+  const badge=document.createElement('span');badge.className='lead-status '+statusTone(lead.status);badge.textContent=stageLabel(lead.status);
+  row.append(title,badge);
+  const contact=document.createElement('small');contact.textContent=[lead.customerEmail,lead.customerPhone].filter(Boolean).join(' · ')||'No contact details';
+  const desc=document.createElement('small');desc.textContent=lead.customerMessage.slice(0,145);
+  btn.append(row,contact,desc);btn.onclick=()=>selectLead(lead.id);host.append(btn);
+ }
+}
+async function saveCustomerContact(){
+ if(!current){el('feedback').textContent='Select a customer first.';return}
+ const input={customerName:val('editCustomerName')||null,customerEmail:val('editCustomerEmail')||null,customerPhone:val('editCustomerPhone')||null};
+ try{const record=await api('/api/leads/'+current.id+'/contact',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(input)});
+  current=record;await refresh();selectLead(record.id);el('feedback').textContent='Customer contact saved.';
+ }catch(e){el('feedback').textContent='Unable to save contact: '+e.message}
+}
 function stageLabel(status){return ({NEEDS_INFORMATION:'Awaiting customer details',CATALOG_REVIEW:'Catalog / supplier review',DRAFT:'Quote in preparation',SENT:'Quote sent',ACCEPTED:'Accepted',REJECTED:'Declined'})[status]||status||'New inquiry'}
 let current=null, leadList=[];
 const el=id=>document.getElementById(id);
@@ -210,6 +299,7 @@ function resetNewInquiry(){
  el('message').value='';
  Object.values(intakeFieldMapping).forEach(id=>el(id).value='');
  el('intakeReply').value='';
+ ['newCustomerName','newCustomerEmail','newCustomerPhone'].forEach(id=>el(id).value='');
  el('intakePreview').hidden=true;
  el('intakeFeedback').textContent='';
  el('analyzeInquiryButton').disabled=false;
@@ -245,7 +335,8 @@ async function saveAnalyzedInquiry(){
  const button=el('saveAnalyzedButton');button.disabled=true;
  try{
   const details=intakePayload();
-  const data=await api('/api/leads',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(details)});
+  const input={intake:details,customerName:val('newCustomerName')||null,customerEmail:val('newCustomerEmail')||null,customerPhone:val('newCustomerPhone')||null};
+  const data=await api('/api/leads/with-contact',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(input)});
   current=data;
   await refresh();
   selectLead(data.id);
@@ -263,8 +354,20 @@ async function copyIntakeReply(){
  try{await navigator.clipboard.writeText(reply);el('intakeFeedback').textContent='Reply copied. Review before sending it to the customer.'}
  catch{el('intakeReply').focus();el('intakeReply').select();el('intakeFeedback').textContent='Copy is blocked. Press Command+C to copy the selected message.'}
 }
-async function refresh(){try{leadList=await api('/api/leads');el('total').textContent=leadList.length;el('needs').textContent=leadList.filter(x=>x.status==='NEEDS_INFORMATION').length;el('review').textContent=leadList.filter(x=>x.status==='CATALOG_REVIEW').length;el('leads').innerHTML=leadList.length?'':'<div class="empty">No inquiries yet.</div>';for(let lead of leadList){let btn=document.createElement('button');btn.className='lead'+(current?.id===lead.id?' active':'');let title=document.createElement('strong');title.textContent='Inquiry #'+lead.id+' · '+stageLabel(lead.status);let descr=document.createElement('small');descr.textContent=lead.customerMessage.slice(0,120);btn.append(title,descr);btn.onclick=()=>selectLead(lead.id);el('leads').appendChild(btn)}}catch(e){el('feedback').textContent=e.message}}
-function selectLead(id){current=leadList.find(x=>x.id===id)||current;if(!current)return;el('quoteEditor').hidden=true;el('status').value=current.status;el('note').value=current.internalNote||'';el('price').value=current.draftPrice??'';el('currency').value=current.draftCurrency||'USD';el('selectedSummary').innerHTML='';const b=document.createElement('span');b.className='badge';b.textContent=stageLabel(current.status);const p=document.createElement('p');p.textContent=current.customerMessage;const x=document.createElement('small');x.textContent='Information needed: '+(current.missingFields?.join(', ')||'none')+' · Seller approval required';el('selectedSummary').append(b,p,x);el('catalog').textContent='Catalog not checked for this inquiry.';el('catalog').className='empty';renderWheelSelection()}
+async function refresh(){
+ try{
+ leadList=await api('/api/leads');el('total').textContent=leadList.length;
+ el('needs').textContent=leadList.filter(x=>x.status==='NEEDS_INFORMATION').length;
+ el('review').textContent=leadList.filter(x=>x.status==='CATALOG_REVIEW').length;
+ el('navCustomerCount').textContent='('+leadList.length+')';
+ renderCustomerQueue();
+ }catch(e){el('feedback').textContent=e.message}
+}
+function selectLead(id){current=leadList.find(x=>x.id===id)||current;if(!current)return;el('quoteEditor').hidden=true;el('status').value=current.status;
+el('editCustomerName').value=current.customerName||'';
+el('editCustomerEmail').value=current.customerEmail||'';
+el('editCustomerPhone').value=current.customerPhone||'';
+renderCustomerQueue();el('note').value=current.internalNote||'';el('price').value=current.draftPrice??'';el('currency').value=current.draftCurrency||'USD';el('selectedSummary').innerHTML='';const b=document.createElement('span');b.className='lead-status '+statusTone(current.status);b.textContent=stageLabel(current.status);const p=document.createElement('p');p.textContent=current.customerMessage;const x=document.createElement('small');x.textContent='Information needed: '+(current.missingFields?.join(', ')||'none')+' · Seller approval required';el('selectedSummary').append(b,p,x);el('catalog').textContent='Catalog not checked for this inquiry.';el('catalog').className='empty';renderWheelSelection()}
 async function searchCatalog(){if(!current){el('feedback').textContent='Select an inquiry first';return}if(!current.diameterInches||!current.wheelConstruction||!current.finish){el('catalog').textContent='Add wheel diameter, construction and finish before searching.';return}
 let qs=new URLSearchParams({diameterInches:current.diameterInches,construction:current.wheelConstruction,finish:current.finish});try{let items=await api('/api/wheel-configurations/search?'+qs);el('catalog').className='';el('catalog').textContent=items.length?items.map(x=>'Configuration #'+x.configurationId+' · Product '+x.productId+' · Supplier '+x.supplierId+' · Supplier price not confirmed').join('\n'):'No exact catalog match. Check custom-order availability with your supplier.'}catch(e){el('feedback').textContent=e.message}}
 async function saveReview(){if(!current){el('feedback').textContent='Select an inquiry first';return}let price=val('price')?Number(val('price')):null;try{const updated=await api('/api/leads/'+current.id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({status:val('status'),internalNote:val('note')||null,draftPrice:price,draftCurrency:price===null?null:val('currency')})});current=updated;await refresh();selectLead(updated.id)}catch(e){el('feedback').textContent=e.message}}
