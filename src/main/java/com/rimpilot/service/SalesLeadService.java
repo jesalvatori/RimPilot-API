@@ -24,10 +24,24 @@ public class SalesLeadService {
     }
 
     @Transactional
+    public LeadResponse createWithContact(LeadCreateWithContactRequest input) {
+        return createInternal(input.intake(), input.customerName(),
+            input.customerEmail(), input.customerPhone());
+    }
+
+    @Transactional
     public LeadResponse create(IntakeAnalysisRequest request) {
+        return createInternal(request, null, null, null);
+    }
+
+    private LeadResponse createInternal(IntakeAnalysisRequest request,
+                                        String name, String email, String phone) {
         IntakeAnalysisResult intake = intakeService.analyze(request);
         SalesLead lead = new SalesLead();
         lead.setCustomerMessage(request.customerMessage());
+        lead.setCustomerName(normalize(name));
+        lead.setCustomerEmail(normalize(email));
+        lead.setCustomerPhone(normalize(phone));
         lead.setVehicleBrand(request.vehicleBrand());
         lead.setVehicleModel(request.vehicleModel());
         lead.setVehicleYear(request.vehicleYear());
@@ -41,6 +55,19 @@ public class SalesLeadService {
         lead.setStatus(intake.status().equals("NEEDS_INFORMATION") ?
             "NEEDS_INFORMATION" : "CATALOG_REVIEW");
         return LeadResponse.of(repository.save(lead), intake);
+    }
+
+    @Transactional
+    public LeadResponse updateContact(long id, LeadContactRequest input) {
+        SalesLead lead = find(id);
+        lead.setCustomerName(normalize(input.customerName()));
+        lead.setCustomerEmail(normalize(input.customerEmail()));
+        lead.setCustomerPhone(normalize(input.customerPhone()));
+        return toResponse(repository.save(lead));
+    }
+
+    private String normalize(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 
     public List<LeadResponse> list() {
