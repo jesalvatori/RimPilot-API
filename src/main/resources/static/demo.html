@@ -486,7 +486,7 @@ let current=null, leadList=[];
 const el=id=>document.getElementById(id);
 const val=id=>el(id).value.trim();
 function show(data,ok=true){el('json').textContent=typeof data==='string'?data:JSON.stringify(data,null,2);el('feedback').textContent=ok?'Changes loaded successfully':'Unable to complete the request';el('feedback').style.color=ok?'#eeeeeb':'#f28a8a';}
-async function api(url,opts){const res=await fetch(url,opts);const data=await res.json().catch(()=>({error:'Unable to parse API response'}));show(data,res.ok);if(!res.ok)throw new Error(data.detail||data.message||data.error||('HTTP '+res.status));return data}
+async function api(url,opts){const res=await fetch(url,opts);if(res.status===204){return null}const data=await res.json().catch(()=>({error:'Unable to parse API response'}));show(data,res.ok);if(!res.ok)throw new Error(data.detail||data.message||data.error||('HTTP '+res.status));return data}
 let currentIntakeAnalysis=null;
 const intakeFieldMapping={vehicleBrand:'brand',vehicleModel:'model',vehicleYear:'vehicleYear',diameterInches:'diameter',wheelConstruction:'construction',finish:'finish',quantity:'quantity',wheelModel:'wheelModel',stylePreference:'stylePreference'};
 function intakePayload(){
