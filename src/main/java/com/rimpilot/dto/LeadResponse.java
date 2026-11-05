@@ -6,7 +6,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 public record LeadResponse(
-    Long id, String customerMessage, String vehicleBrand, String vehicleModel,
+    Long id, String customerMessage, String customerName, String customerEmail, String customerPhone, String vehicleBrand, String vehicleModel,
     Integer vehicleYear, Integer diameterInches, String wheelConstruction,
     String finish, Integer quantity, String wheelModel, String stylePreference,
     String intakeStatus, String status, List<String> missingFields,
@@ -15,7 +15,7 @@ public record LeadResponse(
     LocalDateTime createdAt
 ) {
     public static LeadResponse of(SalesLead entity, IntakeAnalysisResult result) {
-        return new LeadResponse(entity.getId(),entity.getCustomerMessage(),
+        return new LeadResponse(entity.getId(),entity.getCustomerMessage(),entity.getCustomerName(),entity.getCustomerEmail(),entity.getCustomerPhone(),
             entity.getVehicleBrand(),entity.getVehicleModel(),entity.getVehicleYear(),
             entity.getDiameterInches(),entity.getWheelConstruction(),entity.getFinish(),
             entity.getQuantity(),entity.getWheelModel(),entity.getStylePreference(),
