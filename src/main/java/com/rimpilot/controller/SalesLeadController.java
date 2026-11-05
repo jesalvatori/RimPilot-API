@@ -19,6 +19,18 @@ public class SalesLeadController {
     public LeadResponse create(@Valid @RequestBody IntakeAnalysisRequest request){
         return service.create(request);
     }
+    @PostMapping("/with-contact")
+    @ResponseStatus(HttpStatus.CREATED)
+    public LeadResponse createWithContact(@Valid @RequestBody LeadCreateWithContactRequest request) {
+        return service.createWithContact(request);
+    }
+
+    @PatchMapping("/{id}/contact")
+    public LeadResponse updateContact(@PathVariable long id,
+                                      @Valid @RequestBody LeadContactRequest request) {
+        return service.updateContact(id, request);
+    }
+
     @PatchMapping("/{id}")
     public LeadResponse review(@PathVariable long id,@Valid @RequestBody LeadReviewRequest request){
         return service.review(id,request);
