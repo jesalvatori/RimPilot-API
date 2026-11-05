@@ -137,6 +137,10 @@ button.primary:hover{background:white}
 .customer-save button{width:100%}
 .section-separator{border-top:1px solid var(--line);margin:20px 0}
 @media(max-width:650px){.workspace-tabs{flex-wrap:wrap}.workspace-tab{flex:1}.lead-row{gap:5px}}
+
+/* Customer identity belongs to the intake, before AI analysis. */
+#newCustomerDetails{margin:8px 0 22px}
+#intakePanel>h3{margin:20px 0 4px;font-size:14px}
 </style></head>
 <body><main>
 <header><div class="brand">Rim<span>Pilot</span><small style="display:block;font-size:11px;letter-spacing:.3px;font-weight:500">Custom wheel sales workspace</small></div><div class="stamp">PRIVATE WORKSPACE · DEMO</div></header>
@@ -144,6 +148,14 @@ button.primary:hover{background:white}
 <nav class="workspace-tabs" aria-label="RimPilot sections"><button id="tabNew" class="workspace-tab active" aria-selected="true" onclick="switchWorkspace('new')">New inquiry</button><button id="tabCustomers" class="workspace-tab" aria-selected="false" onclick="switchWorkspace('customers')">Customers <span id="navCustomerCount"></span></button></nav>
 <div class="grid workspace-view" id="workspaceNew">
 <section class="panel full" id="intakePanel"><h2>New inquiry</h2><p class="muted" style="font-size:12px">Paste a customer's message. RimPilot extracts the details, identifies what is missing and prepares the next step for seller review.</p>
+<h3>Customer identification</h3>
+<p class="muted" style="font-size:12px">Add the customer name and any contact information available. These details stay linked to the inquiry number and are not required for AI analysis.</p>
+<div class="formcols" id="newCustomerDetails">
+    <div><label for="newCustomerName">Customer name</label><input id="newCustomerName" maxlength="160" placeholder="e.g. John Smith" autocomplete="off"></div>
+    <div><label for="newCustomerEmail">Email (optional)</label><input id="newCustomerEmail" type="email" maxlength="254" placeholder="name@example.com" autocomplete="off"></div>
+    <div><label for="newCustomerPhone">Phone / WhatsApp (optional)</label><input id="newCustomerPhone" maxlength="50" placeholder="Phone number" autocomplete="off"></div>
+  </div>
+<h3>Customer request</h3>
 <label for="message">Customer message</label><textarea id="message" placeholder="Paste a new customer message from Instagram, email or the website..." maxlength="10000"></textarea>
 <div class="buttons"><button class="primary" id="analyzeInquiryButton" onclick="analyzeCustomerMessage()">Analyze inquiry</button></div>
 <p class="muted" id="intakeFeedback" role="status" aria-live="polite" style="font-size:12px"></p>
@@ -162,11 +174,7 @@ button.primary:hover{background:white}
   </div>
   <label for="stylePreference">Style preferences</label><input id="stylePreference" placeholder="Not provided">
   <div class="notice" id="intakeMissing"></div>
-  <div class="formcols">
-    <div><label for="newCustomerName">Customer name (optional)</label><input id="newCustomerName" maxlength="160" placeholder="e.g. John Smith"></div>
-    <div><label for="newCustomerEmail">Customer email (optional)</label><input id="newCustomerEmail" type="email" maxlength="254" placeholder="name@example.com"></div>
-    <div><label for="newCustomerPhone">Phone / WhatsApp (optional)</label><input id="newCustomerPhone" maxlength="50" placeholder="Phone number"></div>
-  </div>
+  
   <label for="intakeReply">Suggested English reply (review before sending)</label>
   <textarea id="intakeReply" rows="4" placeholder="No reply needed yet"></textarea>
   <div class="buttons"><button type="button" onclick="copyIntakeReply()">Copy reply</button><button class="primary" id="saveAnalyzedButton" type="button" onclick="saveAnalyzedInquiry()">Save inquiry to queue</button><button type="button" onclick="resetNewInquiry()">Cancel</button></div>
@@ -267,7 +275,7 @@ function renderCustomerQueue(){
  for(const lead of visible){
   const btn=document.createElement('button');btn.className='lead '+statusTone(lead.status)+(current?.id===lead.id?' active':'');
   const row=document.createElement('div');row.className='lead-row';
-  const title=document.createElement('strong');title.textContent=lead.customerName||'Unnamed customer · #'+lead.id;
+  const title=document.createElement('strong');title.textContent='Inquiry #'+lead.id+' · '+(lead.customerName||'Unnamed customer');
   const badge=document.createElement('span');badge.className='lead-status '+statusTone(lead.status);badge.textContent=stageLabel(lead.status);
   row.append(title,badge);
   const contact=document.createElement('small');contact.textContent=[lead.customerEmail,lead.customerPhone].filter(Boolean).join(' · ')||'No contact details';
@@ -344,7 +352,7 @@ async function saveAnalyzedInquiry(){
   // Keep the seller-edited suggestion on this device for review; do not send it.
   if(reply){try{localStorage.setItem('rimpilot_reply_'+data.id,reply)}catch{}}
   resetNewInquiry();
-  el('intakeFeedback').textContent='Inquiry #'+data.id+' saved. The form is ready for the next customer.';
+  el('intakeFeedback').textContent='Inquiry #'+data.id+' · '+(data.customerName||'Unnamed customer')+' saved. Ready for the next customer.';
  }catch(e){el('intakeFeedback').textContent='Unable to save inquiry: '+e.message}
  finally{button.disabled=false}
 }
@@ -367,7 +375,7 @@ function selectLead(id){current=leadList.find(x=>x.id===id)||current;if(!current
 el('editCustomerName').value=current.customerName||'';
 el('editCustomerEmail').value=current.customerEmail||'';
 el('editCustomerPhone').value=current.customerPhone||'';
-renderCustomerQueue();el('note').value=current.internalNote||'';el('price').value=current.draftPrice??'';el('currency').value=current.draftCurrency||'USD';el('selectedSummary').innerHTML='';const b=document.createElement('span');b.className='lead-status '+statusTone(current.status);b.textContent=stageLabel(current.status);const p=document.createElement('p');p.textContent=current.customerMessage;const x=document.createElement('small');x.textContent='Information needed: '+(current.missingFields?.join(', ')||'none')+' · Seller approval required';el('selectedSummary').append(b,p,x);el('catalog').textContent='Catalog not checked for this inquiry.';el('catalog').className='empty';renderWheelSelection()}
+renderCustomerQueue();el('note').value=current.internalNote||'';el('price').value=current.draftPrice??'';el('currency').value=current.draftCurrency||'USD';el('selectedSummary').innerHTML='';const b=document.createElement('span');b.className='lead-status '+statusTone(current.status);b.textContent=stageLabel(current.status);const p=document.createElement('p');p.textContent='Inquiry #'+current.id+' · '+(current.customerName||'Unnamed customer')+'\n'+current.customerMessage;const x=document.createElement('small');x.textContent='Information needed: '+(current.missingFields?.join(', ')||'none')+' · Seller approval required';el('selectedSummary').append(b,p,x);el('catalog').textContent='Catalog not checked for this inquiry.';el('catalog').className='empty';renderWheelSelection()}
 async function searchCatalog(){if(!current){el('feedback').textContent='Select an inquiry first';return}if(!current.diameterInches||!current.wheelConstruction||!current.finish){el('catalog').textContent='Add wheel diameter, construction and finish before searching.';return}
 let qs=new URLSearchParams({diameterInches:current.diameterInches,construction:current.wheelConstruction,finish:current.finish});try{let items=await api('/api/wheel-configurations/search?'+qs);el('catalog').className='';el('catalog').textContent=items.length?items.map(x=>'Configuration #'+x.configurationId+' · Product '+x.productId+' · Supplier '+x.supplierId+' · Supplier price not confirmed').join('\n'):'No exact catalog match. Check custom-order availability with your supplier.'}catch(e){el('feedback').textContent=e.message}}
 async function saveReview(){if(!current){el('feedback').textContent='Select an inquiry first';return}let price=val('price')?Number(val('price')):null;try{const updated=await api('/api/leads/'+current.id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({status:val('status'),internalNote:val('note')||null,draftPrice:price,draftCurrency:price===null?null:val('currency')})});current=updated;await refresh();selectLead(updated.id)}catch(e){el('feedback').textContent=e.message}}
