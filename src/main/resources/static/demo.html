@@ -158,6 +158,41 @@ button.primary:hover{background:white}
 .inquiry-actions small{display:block;margin-top:12px;line-height:1.5}
 .danger-button{border-color:#a86767;color:#ffcece;background:#372427}
 .danger-button:hover{background:#562d32;border-color:#df9797}
+
+/* Customer operations page: fixed-width queue + fluid selected inquiry workspace. */
+#workspaceCustomers{grid-template-columns:minmax(320px,390px) minmax(0,1fr);align-items:start;gap:16px}
+#customersPanel{grid-column:1;grid-row:1 / span 3;position:sticky;top:16px;min-width:0}
+#overviewPanel{grid-column:2;grid-row:1;min-width:0}
+#wheelSelectionPanel{grid-column:2;grid-row:2;min-width:0}
+#pricingPanel{grid-column:2;grid-row:3;min-width:0}
+#diagnosticsPanel{grid-column:1 / -1;grid-row:4;min-width:0}
+#workspaceCustomers .panel.full{grid-column:auto}
+#workspaceCustomers #diagnosticsPanel{grid-column:1/-1}
+#customersPanel .stack{max-height:60vh;overflow-y:auto}
+#customersPanel .customer-filters{margin-top:12px}
+#customersPanel .filter-chip{padding:7px 10px}
+#customersPanel #customerSearch{margin:8px 0 5px}
+.inquiry-detail-header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.inquiry-detail-header h3{margin:8px 0}
+.detail-eyebrow{font-size:10px;text-transform:uppercase;letter-spacing:1.3px;color:var(--muted)}
+.selected-contact{border-top:1px solid var(--line);padding:14px 0 8px;display:flex;flex-direction:column;gap:3px}
+.selected-contact[hidden]{display:none!important}
+.selected-contact strong{font-size:13px}
+.selected-contact span{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.contact-expander{margin-top:12px;border:1px solid #3b4147;border-radius:4px;background:#141719}
+.contact-expander summary{cursor:pointer;padding:10px 13px;color:#ddd;font-size:12px;font-weight:650}
+.contact-edit-body{padding:0 13px 14px}
+.contact-edit-body .formcols{grid-template-columns:repeat(2,minmax(0,1fr))}
+#overviewPanel .inquiry-actions{margin-top:17px}
+#overviewPanel .inquiry-actions .buttons{margin-top:8px}
+#overviewPanel .cards .metric{min-width:90px}
+.visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:1020px){
+ #workspaceCustomers{grid-template-columns:1fr;gap:15px}
+ #workspaceCustomers #customersPanel,#workspaceCustomers #overviewPanel,#workspaceCustomers #wheelSelectionPanel,#workspaceCustomers #pricingPanel,#workspaceCustomers #diagnosticsPanel{grid-column:1;grid-row:auto}
+ #customersPanel{position:static}
+ #customersPanel .stack{max-height:330px}
+}
 </style></head>
 <body><main>
 <header><div class="brand">Rim<span>Pilot</span><small style="display:block;font-size:11px;letter-spacing:.3px;font-weight:500">Custom wheel sales workspace</small></div><div class="stamp">PRIVATE WORKSPACE · DEMO</div></header>
@@ -173,31 +208,31 @@ button.primary:hover{background:white}
     <div class="phone-field"><div class="phone-entry">
  <div><label for="newCustomerCountry">Country / calling code</label>
  <select id="newCustomerCountry" onchange="phoneCountryChanged('newCustomer')">
- <option value="1">United States / Canada (+1)</option>
- <option value="55">Brazil (+55)</option><option value="44">United Kingdom (+44)</option>
- <option value="61">Australia (+61)</option><option value="49">Germany (+49)</option>
- <option value="33">France (+33)</option><option value="39">Italy (+39)</option>
- <option value="34">Spain (+34)</option><option value="351">Portugal (+351)</option>
- <option value="81">Japan (+81)</option><option value="86">China (+86)</option>
- <option value="91">India (+91)</option><option value="52">Mexico (+52)</option>
- <option value="54">Argentina (+54)</option><option value="56">Chile (+56)</option>
- <option value="57">Colombia (+57)</option><option value="51">Peru (+51)</option>
- <option value="598">Uruguay (+598)</option><option value="595">Paraguay (+595)</option>
- <option value="41">Switzerland (+41)</option><option value="43">Austria (+43)</option>
- <option value="31">Netherlands (+31)</option><option value="32">Belgium (+32)</option>
- <option value="45">Denmark (+45)</option><option value="46">Sweden (+46)</option>
- <option value="47">Norway (+47)</option><option value="358">Finland (+358)</option>
- <option value="48">Poland (+48)</option><option value="420">Czech Republic (+420)</option>
- <option value="353">Ireland (+353)</option><option value="30">Greece (+30)</option>
- <option value="90">Türkiye (+90)</option><option value="971">United Arab Emirates (+971)</option>
- <option value="966">Saudi Arabia (+966)</option><option value="972">Israel (+972)</option>
- <option value="27">South Africa (+27)</option><option value="20">Egypt (+20)</option>
- <option value="234">Nigeria (+234)</option><option value="254">Kenya (+254)</option>
- <option value="82">South Korea (+82)</option><option value="886">Taiwan (+886)</option>
- <option value="852">Hong Kong (+852)</option><option value="65">Singapore (+65)</option>
- <option value="60">Malaysia (+60)</option><option value="66">Thailand (+66)</option>
- <option value="62">Indonesia (+62)</option><option value="63">Philippines (+63)</option>
- <option value="64">New Zealand (+64)</option><option value="__other">Other country / custom DDI</option>
+ <option value="1">🇺🇸🇨🇦 United States / Canada (+1)</option>
+ <option value="55">🇧🇷 Brazil (+55)</option><option value="44">🇬🇧 United Kingdom (+44)</option>
+ <option value="61">🇦🇺 Australia (+61)</option><option value="49">🇩🇪 Germany (+49)</option>
+ <option value="33">🇫🇷 France (+33)</option><option value="39">🇮🇹 Italy (+39)</option>
+ <option value="34">🇪🇸 Spain (+34)</option><option value="351">🇵🇹 Portugal (+351)</option>
+ <option value="81">🇯🇵 Japan (+81)</option><option value="86">🇨🇳 China (+86)</option>
+ <option value="91">🇮🇳 India (+91)</option><option value="52">🇲🇽 Mexico (+52)</option>
+ <option value="54">🇦🇷 Argentina (+54)</option><option value="56">🇨🇱 Chile (+56)</option>
+ <option value="57">🇨🇴 Colombia (+57)</option><option value="51">🇵🇪 Peru (+51)</option>
+ <option value="598">🇺🇾 Uruguay (+598)</option><option value="595">🇵🇾 Paraguay (+595)</option>
+ <option value="41">🇨🇭 Switzerland (+41)</option><option value="43">🇦🇹 Austria (+43)</option>
+ <option value="31">🇳🇱 Netherlands (+31)</option><option value="32">🇧🇪 Belgium (+32)</option>
+ <option value="45">🇩🇰 Denmark (+45)</option><option value="46">🇸🇪 Sweden (+46)</option>
+ <option value="47">🇳🇴 Norway (+47)</option><option value="358">🇫🇮 Finland (+358)</option>
+ <option value="48">🇵🇱 Poland (+48)</option><option value="420">🇨🇿 Czech Republic (+420)</option>
+ <option value="353">🇮🇪 Ireland (+353)</option><option value="30">🇬🇷 Greece (+30)</option>
+ <option value="90">🇹🇷 Türkiye (+90)</option><option value="971">🇦🇪 United Arab Emirates (+971)</option>
+ <option value="966">🇸🇦 Saudi Arabia (+966)</option><option value="972">🇮🇱 Israel (+972)</option>
+ <option value="27">🇿🇦 South Africa (+27)</option><option value="20">🇪🇬 Egypt (+20)</option>
+ <option value="234">🇳🇬 Nigeria (+234)</option><option value="254">🇰🇪 Kenya (+254)</option>
+ <option value="82">🇰🇷 South Korea (+82)</option><option value="886">🇹🇼 Taiwan (+886)</option>
+ <option value="852">🇭🇰 Hong Kong (+852)</option><option value="65">🇸🇬 Singapore (+65)</option>
+ <option value="60">🇲🇾 Malaysia (+60)</option><option value="66">🇹🇭 Thailand (+66)</option>
+ <option value="62">🇮🇩 Indonesia (+62)</option><option value="63">🇵🇭 Philippines (+63)</option>
+ <option value="64">🇳🇿 New Zealand (+64)</option><option value="__other">Other country / custom DDI</option>
  </select></div>
  <div><label for="newCustomerPhone">Phone / WhatsApp — digits only</label>
  <input id="newCustomerPhone" inputmode="numeric" pattern="[0-9]*" maxlength="15" placeholder="Phone number without country code" autocomplete="off" oninput="sanitizePhone('newCustomer')"></div>
@@ -237,7 +272,64 @@ button.primary:hover{background:white}
 </div>
 <div class="grid workspace-view" id="workspaceCustomers" hidden>
 <section class="panel" id="overviewPanel"><h2>Inquiry overview</h2><div class="cards"><div class="metric"><strong id="total">—</strong><small>Pending inquiries</small></div><div class="metric"><strong id="needs">—</strong><small>Awaiting details</small></div><div class="metric"><strong id="review">—</strong><small>Catalog review</small></div></div>
-<h3>Selected inquiry</h3><div id="selectedSummary" class="empty">Select an inquiry to view its details.</div><h3>Catalog availability</h3><div id="catalog" class="empty">Select an inquiry and search the catalog.</div><div class="buttons"><button onclick="searchCatalog()">Check matching configurations</button></div><p class="muted" style="font-size:11px">Catalog matches are references only. Confirm fitment, availability and supplier costs before quoting.</p></section>
+<div class="inquiry-detail-header"><h3>Selected inquiry</h3><span class="detail-eyebrow">Sales workspace</span></div>
+<div id="selectedSummary" class="empty">Select an inquiry to view its details.</div>
+<div id="selectedContactSummary" class="selected-contact" hidden></div>
+<details id="contactDetails" class="contact-expander">
+<summary>Edit contact information</summary>
+<div class="contact-edit-body"><div class="formcols">
+ <div><label for="editCustomerName">Customer name</label><input id="editCustomerName" maxlength="160" placeholder="Customer name"></div>
+ <div><label for="editCustomerEmail">Email</label><input id="editCustomerEmail" type="email" maxlength="254" placeholder="name@example.com"></div>
+ <div class="phone-field"><div class="phone-entry">
+ <div><label for="editCustomerCountry">Country / calling code</label>
+ <select id="editCustomerCountry" onchange="phoneCountryChanged('editCustomer')">
+ <option value="1">🇺🇸🇨🇦 United States / Canada (+1)</option>
+ <option value="55">🇧🇷 Brazil (+55)</option><option value="44">🇬🇧 United Kingdom (+44)</option>
+ <option value="61">🇦🇺 Australia (+61)</option><option value="49">🇩🇪 Germany (+49)</option>
+ <option value="33">🇫🇷 France (+33)</option><option value="39">🇮🇹 Italy (+39)</option>
+ <option value="34">🇪🇸 Spain (+34)</option><option value="351">🇵🇹 Portugal (+351)</option>
+ <option value="81">🇯🇵 Japan (+81)</option><option value="86">🇨🇳 China (+86)</option>
+ <option value="91">🇮🇳 India (+91)</option><option value="52">🇲🇽 Mexico (+52)</option>
+ <option value="54">🇦🇷 Argentina (+54)</option><option value="56">🇨🇱 Chile (+56)</option>
+ <option value="57">🇨🇴 Colombia (+57)</option><option value="51">🇵🇪 Peru (+51)</option>
+ <option value="598">🇺🇾 Uruguay (+598)</option><option value="595">🇵🇾 Paraguay (+595)</option>
+ <option value="41">🇨🇭 Switzerland (+41)</option><option value="43">🇦🇹 Austria (+43)</option>
+ <option value="31">🇳🇱 Netherlands (+31)</option><option value="32">🇧🇪 Belgium (+32)</option>
+ <option value="45">🇩🇰 Denmark (+45)</option><option value="46">🇸🇪 Sweden (+46)</option>
+ <option value="47">🇳🇴 Norway (+47)</option><option value="358">🇫🇮 Finland (+358)</option>
+ <option value="48">🇵🇱 Poland (+48)</option><option value="420">🇨🇿 Czech Republic (+420)</option>
+ <option value="353">🇮🇪 Ireland (+353)</option><option value="30">🇬🇷 Greece (+30)</option>
+ <option value="90">🇹🇷 Türkiye (+90)</option><option value="971">🇦🇪 United Arab Emirates (+971)</option>
+ <option value="966">🇸🇦 Saudi Arabia (+966)</option><option value="972">🇮🇱 Israel (+972)</option>
+ <option value="27">🇿🇦 South Africa (+27)</option><option value="20">🇪🇬 Egypt (+20)</option>
+ <option value="234">🇳🇬 Nigeria (+234)</option><option value="254">🇰🇪 Kenya (+254)</option>
+ <option value="82">🇰🇷 South Korea (+82)</option><option value="886">🇹🇼 Taiwan (+886)</option>
+ <option value="852">🇭🇰 Hong Kong (+852)</option><option value="65">🇸🇬 Singapore (+65)</option>
+ <option value="60">🇲🇾 Malaysia (+60)</option><option value="66">🇹🇭 Thailand (+66)</option>
+ <option value="62">🇮🇩 Indonesia (+62)</option><option value="63">🇵🇭 Philippines (+63)</option>
+ <option value="64">🇳🇿 New Zealand (+64)</option><option value="__other">Other country / custom DDI</option>
+ </select></div>
+ <div><label for="editCustomerPhone">Phone / WhatsApp — digits only</label>
+ <input id="editCustomerPhone" inputmode="numeric" pattern="[0-9]*" maxlength="15" placeholder="Phone number without country code" autocomplete="off" oninput="sanitizePhone('editCustomer')"></div>
+ </div>
+ <div class="custom-dial" id="editCustomerDialWrap" hidden>
+ <label for="editCustomerDial">Country calling code (DDI)</label>
+ <input id="editCustomerDial" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="e.g. 598" oninput="sanitizeDial('editCustomer')">
+ </div>
+ <small>Saved internationally as +DDI and digits. Do not enter +, spaces or punctuation.</small></div>
+</div>
+<div class="buttons"><button type="button" onclick="saveCustomerContact()">Save changes</button></div>
+</div>
+</details>
+<div id="selectedInquiryActions" class="inquiry-actions" hidden>
+<h3>Selected inquiry</h3>
+<p class="muted" id="selectedInquiryActionLabel"></p>
+<div class="buttons">
+<button type="button" id="completeInquiryButton" onclick="toggleInquiryCompletion()">Mark completed</button>
+<button type="button" class="danger-button" onclick="deleteSelectedInquiry()">Delete inquiry</button>
+</div>
+<small>Completed inquiries are removed from Pending but remain accessible under Completed. Deletion is permanent.</small>
+</div><h3>Catalog availability</h3><div id="catalog" class="empty">Select an inquiry and search the catalog.</div><div class="buttons"><button onclick="searchCatalog()">Check matching configurations</button></div><p class="muted" style="font-size:11px">Catalog matches are references only. Confirm fitment, availability and supplier costs before quoting.</p></section>
 
 <section class="panel full" id="wheelSelectionPanel">
   <div class="statusrow"><div><h2>Wheel selection</h2><p class="muted selection-intro">Choose designs to show a customer before preparing a quote. Share product links from your storefront, without prices or internal supplier information.</p></div><span class="badge">Seller-curated</span></div>
@@ -261,8 +353,10 @@ button.primary:hover{background:white}
     </div>
   </div>
 </section>
-<section class="panel" id="customersPanel"><h2>Customer inquiries</h2>
-<p class="muted" style="font-size:12px">Choose a customer to review contact details, request and next steps.</p>
+<section class="panel" id="customersPanel"><h2>Customers</h2>
+<p class="muted" style="font-size:12px">Search, prioritize and manage customer inquiries.</p>
+<label for="customerSearch" class="visually-hidden">Search customer inquiries</label>
+<input id="customerSearch" type="search" placeholder="Search name, inquiry #, email or vehicle" oninput="renderCustomerQueue()" autocomplete="off">
 <div class="customer-filters" role="group" aria-label="Filter inquiries">
 <button id="filterActive" class="filter-chip active" type="button" onclick="filterCustomers('ACTIVE')">Pending</button>
 <button id="filterAll" class="filter-chip" type="button" onclick="filterCustomers('ALL')">All</button>
@@ -270,60 +364,9 @@ button.primary:hover{background:white}
 <button id="filterNeeds" class="filter-chip" type="button" onclick="filterCustomers('NEEDS_INFORMATION')">Information needed</button>
 <button id="filterReview" class="filter-chip" type="button" onclick="filterCustomers('CATALOG_REVIEW')">Catalog review</button>
 <button id="filterSent" class="filter-chip" type="button" onclick="filterCustomers('SENT')">Quote sent</button></div><p class="muted" id="customerQueueSummary" style="font-size:12px" aria-live="polite"></p><div class="stack" id="leads"><div class="empty">Loading inquiries…</div></div><div class="buttons"><button onclick="refresh()">Refresh inquiries</button></div>
-<div id="selectedInquiryActions" class="inquiry-actions" hidden>
-<h3>Selected inquiry</h3>
-<p class="muted" id="selectedInquiryActionLabel"></p>
-<div class="buttons">
-<button type="button" id="completeInquiryButton" onclick="toggleInquiryCompletion()">Mark completed</button>
-<button type="button" class="danger-button" onclick="deleteSelectedInquiry()">Delete inquiry</button>
-</div>
-<small>Completed inquiries are removed from Pending but remain accessible under Completed. Deletion is permanent.</small>
-</div>
+
 </section>
-<section class="panel" id="contactPanel"><h2>Customer details</h2><p class="muted" style="font-size:12px">Review or update the contact information for the selected inquiry.</p>
-<div class="formcols">
- <div><label for="editCustomerName">Customer name</label><input id="editCustomerName" maxlength="160" placeholder="Customer name"></div>
- <div><label for="editCustomerEmail">Email</label><input id="editCustomerEmail" type="email" maxlength="254" placeholder="name@example.com"></div>
- <div class="phone-field"><div class="phone-entry">
- <div><label for="editCustomerCountry">Country / calling code</label>
- <select id="editCustomerCountry" onchange="phoneCountryChanged('editCustomer')">
- <option value="1">United States / Canada (+1)</option>
- <option value="55">Brazil (+55)</option><option value="44">United Kingdom (+44)</option>
- <option value="61">Australia (+61)</option><option value="49">Germany (+49)</option>
- <option value="33">France (+33)</option><option value="39">Italy (+39)</option>
- <option value="34">Spain (+34)</option><option value="351">Portugal (+351)</option>
- <option value="81">Japan (+81)</option><option value="86">China (+86)</option>
- <option value="91">India (+91)</option><option value="52">Mexico (+52)</option>
- <option value="54">Argentina (+54)</option><option value="56">Chile (+56)</option>
- <option value="57">Colombia (+57)</option><option value="51">Peru (+51)</option>
- <option value="598">Uruguay (+598)</option><option value="595">Paraguay (+595)</option>
- <option value="41">Switzerland (+41)</option><option value="43">Austria (+43)</option>
- <option value="31">Netherlands (+31)</option><option value="32">Belgium (+32)</option>
- <option value="45">Denmark (+45)</option><option value="46">Sweden (+46)</option>
- <option value="47">Norway (+47)</option><option value="358">Finland (+358)</option>
- <option value="48">Poland (+48)</option><option value="420">Czech Republic (+420)</option>
- <option value="353">Ireland (+353)</option><option value="30">Greece (+30)</option>
- <option value="90">Türkiye (+90)</option><option value="971">United Arab Emirates (+971)</option>
- <option value="966">Saudi Arabia (+966)</option><option value="972">Israel (+972)</option>
- <option value="27">South Africa (+27)</option><option value="20">Egypt (+20)</option>
- <option value="234">Nigeria (+234)</option><option value="254">Kenya (+254)</option>
- <option value="82">South Korea (+82)</option><option value="886">Taiwan (+886)</option>
- <option value="852">Hong Kong (+852)</option><option value="65">Singapore (+65)</option>
- <option value="60">Malaysia (+60)</option><option value="66">Thailand (+66)</option>
- <option value="62">Indonesia (+62)</option><option value="63">Philippines (+63)</option>
- <option value="64">New Zealand (+64)</option><option value="__other">Other country / custom DDI</option>
- </select></div>
- <div><label for="editCustomerPhone">Phone / WhatsApp — digits only</label>
- <input id="editCustomerPhone" inputmode="numeric" pattern="[0-9]*" maxlength="15" placeholder="Phone number without country code" autocomplete="off" oninput="sanitizePhone('editCustomer')"></div>
- </div>
- <div class="custom-dial" id="editCustomerDialWrap" hidden>
- <label for="editCustomerDial">Country calling code (DDI)</label>
- <input id="editCustomerDial" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="e.g. 598" oninput="sanitizeDial('editCustomer')">
- </div>
- <small>Saved internationally as +DDI and digits. Do not enter +, spaces or punctuation.</small></div>
-</div>
-<div class="buttons"><button type="button" onclick="saveCustomerContact()">Save contact details</button></div>
-</section>
+
 <section class="panel full" id="pricingPanel"><h2>Quote & commercial review</h2>
 <p class="muted" style="font-size:12px">Use this section only when a design is selected and specifications, supplier price and commercial terms are confirmed.</p><h3>Quote approval</h3><div class="notice">Confirm supplier costs and approve the selling price before preparing a proposal. AI pricing recommendations are planned but are not yet available.</div>
 <label for="status">Inquiry stage</label><select id="status"><option value="NEEDS_INFORMATION">Awaiting customer details</option><option value="CATALOG_REVIEW">Catalog / supplier review</option><option value="DRAFT">Quote in preparation</option><option value="SENT">Quote sent</option><option value="ACCEPTED">Accepted</option><option value="REJECTED">Declined</option></select>
@@ -419,10 +462,12 @@ function statusTone(status){
 }
 function renderCustomerQueue(){
  const host=el('leads');host.replaceChildren();
- const visible=leadList.filter(lead=>customerFilter==='ALL' ||
+ const search=(el('customerSearch').value||'').trim().toLowerCase();
+ const visible=leadList.filter(lead=>(customerFilter==='ALL' ||
   (customerFilter==='COMPLETED' ? !!lead.completedAt :
    customerFilter==='ACTIVE' ? !lead.completedAt :
-   !lead.completedAt && lead.status===customerFilter));
+   !lead.completedAt && lead.status===customerFilter)) &&
+  (!search || [''+lead.id,lead.customerName,lead.customerEmail,lead.customerPhone,lead.customerMessage,lead.vehicleBrand,lead.vehicleModel].some(x=>String(x||'').toLowerCase().includes(search))));
  el('customerQueueSummary').textContent=visible.length+' shown · '+leadList.filter(x=>!x.completedAt).length+' pending · '+leadList.filter(x=>!!x.completedAt).length+' completed';
  if(!visible.length){const e=document.createElement('div');e.className='empty';e.textContent='No customers in this view.';host.append(e)}
  for(const lead of visible){
@@ -467,6 +512,7 @@ async function deleteSelectedInquiry(){
   try{localStorage.removeItem('rimpilot_reply_'+lead.id)}catch{}
   if(typeof wheelPicks==='object'&&wheelPicks){delete wheelPicks[String(lead.id)];if(typeof saveWheelStore==='function')saveWheelStore()}
   el('selectedSummary').textContent='Select an inquiry to view its details.';
+  el('selectedContactSummary').hidden=true;el('selectedContactSummary').replaceChildren();el('contactDetails').open=false;
   el('catalog').textContent='Select an inquiry and search the catalog.';
   el('quoteEditor').hidden=true;
   updateSelectedInquiryActions();
@@ -478,7 +524,7 @@ async function saveCustomerContact(){
  if(!current){el('feedback').textContent='Select a customer first.';return}
  const input={customerName:val('editCustomerName')||null,customerEmail:val('editCustomerEmail')||null,customerPhone:composePhone('editCustomer')};
  try{const record=await api('/api/leads/'+current.id+'/contact',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(input)});
-  current=record;await refresh();selectLead(record.id);el('feedback').textContent='Customer contact saved.';
+  current=record;await refresh();selectLead(record.id);el('contactDetails').open=false;el('feedback').textContent='Customer contact saved.';
  }catch(e){el('feedback').textContent='Unable to save contact: '+e.message}
 }
 function stageLabel(status){return ({NEEDS_INFORMATION:'Awaiting customer details',CATALOG_REVIEW:'Catalog / supplier review',DRAFT:'Quote in preparation',SENT:'Quote sent',ACCEPTED:'Accepted',REJECTED:'Declined'})[status]||status||'New inquiry'}
@@ -567,6 +613,12 @@ function selectLead(id){current=leadList.find(x=>x.id===id)||current;if(!current
 el('editCustomerName').value=current.customerName||'';
 el('editCustomerEmail').value=current.customerEmail||'';
 populatePhone('editCustomer',current.customerPhone);
+const summary=el('selectedContactSummary');
+summary.hidden=false;summary.replaceChildren();
+const contactName=document.createElement('strong');contactName.textContent=current.customerName||'Customer name not provided';
+const contactMeta=document.createElement('span');contactMeta.textContent=[current.customerEmail,current.customerPhone].filter(Boolean).join('  ·  ')||'No contact details saved';
+summary.append(contactName,contactMeta);
+el('contactDetails').open=false;
 renderCustomerQueue();el('note').value=current.internalNote||'';el('price').value=current.draftPrice??'';el('currency').value=current.draftCurrency||'USD';el('selectedSummary').innerHTML='';const b=document.createElement('span');b.className='lead-status '+(current.completedAt?'tone-completed':statusTone(current.status));b.textContent=current.completedAt?'Completed · '+stageLabel(current.status):stageLabel(current.status);const p=document.createElement('p');p.textContent='Inquiry #'+current.id+' · '+(current.customerName||'Unnamed customer')+'\n'+current.customerMessage;const x=document.createElement('small');x.textContent='Information needed: '+(current.missingFields?.join(', ')||'none')+' · Seller approval required';el('selectedSummary').append(b,p,x);el('catalog').textContent='Catalog not checked for this inquiry.';el('catalog').className='empty';renderWheelSelection()}
 async function searchCatalog(){if(!current){el('feedback').textContent='Select an inquiry first';return}if(!current.diameterInches||!current.wheelConstruction||!current.finish){el('catalog').textContent='Add wheel diameter, construction and finish before searching.';return}
 let qs=new URLSearchParams({diameterInches:current.diameterInches,construction:current.wheelConstruction,finish:current.finish});try{let items=await api('/api/wheel-configurations/search?'+qs);el('catalog').className='';el('catalog').textContent=items.length?items.map(x=>'Configuration #'+x.configurationId+' · Product '+x.productId+' · Supplier '+x.supplierId+' · Supplier price not confirmed').join('\n'):'No exact catalog match. Check custom-order availability with your supplier.'}catch(e){el('feedback').textContent=e.message}}
