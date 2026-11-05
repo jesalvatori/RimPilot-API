@@ -11,6 +11,12 @@ public class SalesLead {
     private Long id;
     @Column(name="customer_message", nullable=false, columnDefinition="text")
     private String customerMessage;
+    @Column(length=160)
+    private String customerName;
+    @Column(length=254)
+    private String customerEmail;
+    @Column(length=50)
+    private String customerPhone;
     private String vehicleBrand;
     private String vehicleModel;
     private Integer vehicleYear;
@@ -38,6 +44,12 @@ public class SalesLead {
     public Long getId(){return id;}
     public String getCustomerMessage(){return customerMessage;}
     public void setCustomerMessage(String v){customerMessage=v;}
+    public String getCustomerName(){return customerName;}
+    public void setCustomerName(String v){customerName=v;}
+    public String getCustomerEmail(){return customerEmail;}
+    public void setCustomerEmail(String v){customerEmail=v;}
+    public String getCustomerPhone(){return customerPhone;}
+    public void setCustomerPhone(String v){customerPhone=v;}
     public String getVehicleBrand(){return vehicleBrand;}
     public void setVehicleBrand(String v){vehicleBrand=v;}
     public String getVehicleModel(){return vehicleModel;}
