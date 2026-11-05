@@ -31,6 +31,20 @@ public class SalesLeadController {
         return service.updateContact(id, request);
     }
 
+    public record CompletionRequest(boolean completed) {}
+
+    @PatchMapping("/{id}/completion")
+    public LeadResponse setCompleted(@PathVariable long id,
+                                      @RequestBody CompletionRequest request) {
+        return service.setCompleted(id, request.completed());
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable long id) {
+        service.delete(id);
+    }
+
     @PatchMapping("/{id}")
     public LeadResponse review(@PathVariable long id,@Valid @RequestBody LeadReviewRequest request){
         return service.review(id,request);
