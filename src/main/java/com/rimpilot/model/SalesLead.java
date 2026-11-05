@@ -36,6 +36,8 @@ public class SalesLead {
     private BigDecimal draftPrice;
     @Column(length=3)
     private String draftCurrency;
+    @Column(name="completed_at")
+    private LocalDateTime completedAt;
     @Column(insertable=false,updatable=false)
     private LocalDateTime createdAt;
     @Column(insertable=false)
@@ -78,6 +80,8 @@ public class SalesLead {
     public void setDraftPrice(BigDecimal v){draftPrice=v;}
     public String getDraftCurrency(){return draftCurrency;}
     public void setDraftCurrency(String v){draftCurrency=v;}
+    public LocalDateTime getCompletedAt(){return completedAt;}
+    public void setCompletedAt(LocalDateTime value){completedAt=value;}
     public LocalDateTime getCreatedAt(){return createdAt;}
     public LocalDateTime getUpdatedAt(){return updatedAt;}
     @PreUpdate public void updateTimestamp(){updatedAt=LocalDateTime.now();}

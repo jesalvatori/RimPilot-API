@@ -148,6 +148,16 @@ button.primary:hover{background:white}
 .custom-dial[hidden]{display:none!important}
 #contactPanel .buttons{margin-top:14px}
 @media(max-width:650px){.phone-entry{grid-template-columns:1fr}}
+
+/* Closure is independent of accepted/rejected and removes work from pending queue. */
+.lead-status.tone-completed{color:#bce6c8;background:#20382b;border-color:#598567}
+.lead.tone-completed{border-left-color:#598567;opacity:.87}
+#selectedInquiryActions[hidden]{display:none!important}
+.inquiry-actions{border-top:1px solid var(--line);margin-top:18px;padding-top:15px}
+.inquiry-actions h3{margin:0 0 5px}
+.inquiry-actions small{display:block;margin-top:12px;line-height:1.5}
+.danger-button{border-color:#a86767;color:#ffcece;background:#372427}
+.danger-button:hover{background:#562d32;border-color:#df9797}
 </style></head>
 <body><main>
 <header><div class="brand">Rim<span>Pilot</span><small style="display:block;font-size:11px;letter-spacing:.3px;font-weight:500">Custom wheel sales workspace</small></div><div class="stamp">PRIVATE WORKSPACE · DEMO</div></header>
@@ -226,7 +236,7 @@ button.primary:hover{background:white}
 </section>
 </div>
 <div class="grid workspace-view" id="workspaceCustomers" hidden>
-<section class="panel" id="overviewPanel"><h2>Inquiry overview</h2><div class="cards"><div class="metric"><strong id="total">—</strong><small>Total inquiries</small></div><div class="metric"><strong id="needs">—</strong><small>Awaiting details</small></div><div class="metric"><strong id="review">—</strong><small>Catalog review</small></div></div>
+<section class="panel" id="overviewPanel"><h2>Inquiry overview</h2><div class="cards"><div class="metric"><strong id="total">—</strong><small>Pending inquiries</small></div><div class="metric"><strong id="needs">—</strong><small>Awaiting details</small></div><div class="metric"><strong id="review">—</strong><small>Catalog review</small></div></div>
 <h3>Selected inquiry</h3><div id="selectedSummary" class="empty">Select an inquiry to view its details.</div><h3>Catalog availability</h3><div id="catalog" class="empty">Select an inquiry and search the catalog.</div><div class="buttons"><button onclick="searchCatalog()">Check matching configurations</button></div><p class="muted" style="font-size:11px">Catalog matches are references only. Confirm fitment, availability and supplier costs before quoting.</p></section>
 
 <section class="panel full" id="wheelSelectionPanel">
@@ -254,10 +264,22 @@ button.primary:hover{background:white}
 <section class="panel" id="customersPanel"><h2>Customer inquiries</h2>
 <p class="muted" style="font-size:12px">Choose a customer to review contact details, request and next steps.</p>
 <div class="customer-filters" role="group" aria-label="Filter inquiries">
-<button id="filterAll" class="filter-chip active" type="button" onclick="filterCustomers('ALL')">All</button>
+<button id="filterActive" class="filter-chip active" type="button" onclick="filterCustomers('ACTIVE')">Pending</button>
+<button id="filterAll" class="filter-chip" type="button" onclick="filterCustomers('ALL')">All</button>
+<button id="filterCompleted" class="filter-chip" type="button" onclick="filterCustomers('COMPLETED')">Completed</button>
 <button id="filterNeeds" class="filter-chip" type="button" onclick="filterCustomers('NEEDS_INFORMATION')">Information needed</button>
 <button id="filterReview" class="filter-chip" type="button" onclick="filterCustomers('CATALOG_REVIEW')">Catalog review</button>
-<button id="filterSent" class="filter-chip" type="button" onclick="filterCustomers('SENT')">Quote sent</button></div><div class="stack" id="leads"><div class="empty">Loading inquiries…</div></div><div class="buttons"><button onclick="refresh()">Refresh inquiries</button></div></section>
+<button id="filterSent" class="filter-chip" type="button" onclick="filterCustomers('SENT')">Quote sent</button></div><p class="muted" id="customerQueueSummary" style="font-size:12px" aria-live="polite"></p><div class="stack" id="leads"><div class="empty">Loading inquiries…</div></div><div class="buttons"><button onclick="refresh()">Refresh inquiries</button></div>
+<div id="selectedInquiryActions" class="inquiry-actions" hidden>
+<h3>Selected inquiry</h3>
+<p class="muted" id="selectedInquiryActionLabel"></p>
+<div class="buttons">
+<button type="button" id="completeInquiryButton" onclick="toggleInquiryCompletion()">Mark completed</button>
+<button type="button" class="danger-button" onclick="deleteSelectedInquiry()">Delete inquiry</button>
+</div>
+<small>Completed inquiries are removed from Pending but remain accessible under Completed. Deletion is permanent.</small>
+</div>
+</section>
 <section class="panel" id="contactPanel"><h2>Customer details</h2><p class="muted" style="font-size:12px">Review or update the contact information for the selected inquiry.</p>
 <div class="formcols">
  <div><label for="editCustomerName">Customer name</label><input id="editCustomerName" maxlength="160" placeholder="Customer name"></div>
@@ -385,10 +407,10 @@ function switchWorkspace(view){
  el('tabNew').classList.toggle('active',!customers);el('tabCustomers').classList.toggle('active',customers);
  el('tabNew').setAttribute('aria-selected',String(!customers));el('tabCustomers').setAttribute('aria-selected',String(customers));
 }
-let customerFilter='ALL';
+let customerFilter='ACTIVE';
 function filterCustomers(value){
  customerFilter=value;
- for(const [name,status] of [['All','ALL'],['Needs','NEEDS_INFORMATION'],['Review','CATALOG_REVIEW'],['Sent','SENT']])
+ for(const [name,status] of [['Active','ACTIVE'],['All','ALL'],['Completed','COMPLETED'],['Needs','NEEDS_INFORMATION'],['Review','CATALOG_REVIEW'],['Sent','SENT']])
   el('filter'+name).classList.toggle('active',status===value);
  renderCustomerQueue();
 }
@@ -397,18 +419,60 @@ function statusTone(status){
 }
 function renderCustomerQueue(){
  const host=el('leads');host.replaceChildren();
- const visible=customerFilter==='ALL'?leadList:leadList.filter(l=>l.status===customerFilter);
+ const visible=leadList.filter(lead=>customerFilter==='ALL' ||
+  (customerFilter==='COMPLETED' ? !!lead.completedAt :
+   customerFilter==='ACTIVE' ? !lead.completedAt :
+   !lead.completedAt && lead.status===customerFilter));
+ el('customerQueueSummary').textContent=visible.length+' shown · '+leadList.filter(x=>!x.completedAt).length+' pending · '+leadList.filter(x=>!!x.completedAt).length+' completed';
  if(!visible.length){const e=document.createElement('div');e.className='empty';e.textContent='No customers in this view.';host.append(e)}
  for(const lead of visible){
-  const btn=document.createElement('button');btn.className='lead '+statusTone(lead.status)+(current?.id===lead.id?' active':'');
+  const btn=document.createElement('button');btn.className='lead '+(lead.completedAt?'tone-completed':statusTone(lead.status))+(current?.id===lead.id?' active':'');
   const row=document.createElement('div');row.className='lead-row';
   const title=document.createElement('strong');title.textContent='Inquiry #'+lead.id+' · '+(lead.customerName||'Unnamed customer');
-  const badge=document.createElement('span');badge.className='lead-status '+statusTone(lead.status);badge.textContent=stageLabel(lead.status);
+  const badge=document.createElement('span');badge.className='lead-status '+(lead.completedAt?'tone-completed':statusTone(lead.status));badge.textContent=lead.completedAt?'Completed · '+stageLabel(lead.status):stageLabel(lead.status);
   row.append(title,badge);
   const contact=document.createElement('small');contact.textContent=[lead.customerEmail,lead.customerPhone].filter(Boolean).join(' · ')||'No contact details';
   const desc=document.createElement('small');desc.textContent=lead.customerMessage.slice(0,145);
   btn.append(row,contact,desc);btn.onclick=()=>selectLead(lead.id);host.append(btn);
  }
+}
+function updateSelectedInquiryActions(){
+ const panel=el('selectedInquiryActions');
+ panel.hidden=!current;
+ if(!current)return;
+ el('selectedInquiryActionLabel').textContent='Inquiry #'+current.id+' · '+(current.customerName||'Unnamed customer');
+ el('completeInquiryButton').textContent=current.completedAt?'Reopen inquiry':'Mark completed';
+}
+async function toggleInquiryCompletion(){
+ if(!current)return;
+ const lead=current;
+ const nextCompleted=!lead.completedAt;
+ if(nextCompleted && !window.confirm('Mark inquiry #'+lead.id+' as completed? It will leave the pending queue, but its history will be kept.'))return;
+ const button=el('completeInquiryButton');button.disabled=true;
+ try{
+  const record=await api('/api/leads/'+lead.id+'/completion',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({completed:nextCompleted})});
+  current=record;await refresh();selectLead(record.id);updateSelectedInquiryActions();
+  el('feedback').textContent=nextCompleted?'Inquiry #'+record.id+' completed. View it in Completed or All.':'Inquiry #'+record.id+' reopened and returned to Pending.';
+ }catch(e){el('feedback').textContent='Unable to change completion: '+e.message}
+ finally{button.disabled=false}
+}
+async function deleteSelectedInquiry(){
+ if(!current)return;
+ const lead=current;
+ const label='Inquiry #'+lead.id+' · '+(lead.customerName||'Unnamed customer');
+ if(!window.confirm('Permanently delete '+label+'? This removes the record from the database and cannot be undone. For finished work, prefer Mark completed.'))return;
+ try{
+  await api('/api/leads/'+lead.id,{method:'DELETE'});
+  current=null;
+  try{localStorage.removeItem('rimpilot_reply_'+lead.id)}catch{}
+  if(typeof wheelPicks==='object'&&wheelPicks){delete wheelPicks[String(lead.id)];if(typeof saveWheelStore==='function')saveWheelStore()}
+  el('selectedSummary').textContent='Select an inquiry to view its details.';
+  el('catalog').textContent='Select an inquiry and search the catalog.';
+  el('quoteEditor').hidden=true;
+  updateSelectedInquiryActions();
+  await refresh();
+  el('feedback').textContent=label+' permanently deleted.';
+ }catch(e){el('feedback').textContent='Unable to delete inquiry: '+e.message}
 }
 async function saveCustomerContact(){
  if(!current){el('feedback').textContent='Select a customer first.';return}
@@ -422,7 +486,7 @@ let current=null, leadList=[];
 const el=id=>document.getElementById(id);
 const val=id=>el(id).value.trim();
 function show(data,ok=true){el('json').textContent=typeof data==='string'?data:JSON.stringify(data,null,2);el('feedback').textContent=ok?'Changes loaded successfully':'Unable to complete the request';el('feedback').style.color=ok?'#eeeeeb':'#f28a8a';}
-async function api(url,opts){const res=await fetch(url,opts);const data=await res.json().catch(()=>({error:'Unable to parse API response'}));show(data,res.ok);if(!res.ok)throw new Error(data.detail||data.message||data.error||('HTTP '+res.status));return data}
+async function api(url,opts){const res=await fetch(url,opts);if(res.status===204){return null}const data=await res.json().catch(()=>({error:'Unable to parse API response'}));show(data,res.ok);if(!res.ok)throw new Error(data.detail||data.message||data.error||('HTTP '+res.status));return data}
 let currentIntakeAnalysis=null;
 const intakeFieldMapping={vehicleBrand:'brand',vehicleModel:'model',vehicleYear:'vehicleYear',diameterInches:'diameter',wheelConstruction:'construction',finish:'finish',quantity:'quantity',wheelModel:'wheelModel',stylePreference:'stylePreference'};
 function intakePayload(){
@@ -492,18 +556,18 @@ async function copyIntakeReply(){
 }
 async function refresh(){
  try{
- leadList=await api('/api/leads');el('total').textContent=leadList.length;
- el('needs').textContent=leadList.filter(x=>x.status==='NEEDS_INFORMATION').length;
- el('review').textContent=leadList.filter(x=>x.status==='CATALOG_REVIEW').length;
- el('navCustomerCount').textContent='('+leadList.length+')';
+ leadList=await api('/api/leads');el('total').textContent=leadList.filter(x=>!x.completedAt).length;
+ el('needs').textContent=leadList.filter(x=>!x.completedAt&&x.status==='NEEDS_INFORMATION').length;
+ el('review').textContent=leadList.filter(x=>!x.completedAt&&x.status==='CATALOG_REVIEW').length;
+ el('navCustomerCount').textContent='('+leadList.filter(x=>!x.completedAt).length+')';
  renderCustomerQueue();
  }catch(e){el('feedback').textContent=e.message}
 }
-function selectLead(id){current=leadList.find(x=>x.id===id)||current;if(!current)return;el('quoteEditor').hidden=true;el('status').value=current.status;
+function selectLead(id){current=leadList.find(x=>x.id===id)||current;if(!current)return;el('quoteEditor').hidden=true;el('status').value=current.status;updateSelectedInquiryActions();
 el('editCustomerName').value=current.customerName||'';
 el('editCustomerEmail').value=current.customerEmail||'';
 populatePhone('editCustomer',current.customerPhone);
-renderCustomerQueue();el('note').value=current.internalNote||'';el('price').value=current.draftPrice??'';el('currency').value=current.draftCurrency||'USD';el('selectedSummary').innerHTML='';const b=document.createElement('span');b.className='lead-status '+statusTone(current.status);b.textContent=stageLabel(current.status);const p=document.createElement('p');p.textContent='Inquiry #'+current.id+' · '+(current.customerName||'Unnamed customer')+'\n'+current.customerMessage;const x=document.createElement('small');x.textContent='Information needed: '+(current.missingFields?.join(', ')||'none')+' · Seller approval required';el('selectedSummary').append(b,p,x);el('catalog').textContent='Catalog not checked for this inquiry.';el('catalog').className='empty';renderWheelSelection()}
+renderCustomerQueue();el('note').value=current.internalNote||'';el('price').value=current.draftPrice??'';el('currency').value=current.draftCurrency||'USD';el('selectedSummary').innerHTML='';const b=document.createElement('span');b.className='lead-status '+(current.completedAt?'tone-completed':statusTone(current.status));b.textContent=current.completedAt?'Completed · '+stageLabel(current.status):stageLabel(current.status);const p=document.createElement('p');p.textContent='Inquiry #'+current.id+' · '+(current.customerName||'Unnamed customer')+'\n'+current.customerMessage;const x=document.createElement('small');x.textContent='Information needed: '+(current.missingFields?.join(', ')||'none')+' · Seller approval required';el('selectedSummary').append(b,p,x);el('catalog').textContent='Catalog not checked for this inquiry.';el('catalog').className='empty';renderWheelSelection()}
 async function searchCatalog(){if(!current){el('feedback').textContent='Select an inquiry first';return}if(!current.diameterInches||!current.wheelConstruction||!current.finish){el('catalog').textContent='Add wheel diameter, construction and finish before searching.';return}
 let qs=new URLSearchParams({diameterInches:current.diameterInches,construction:current.wheelConstruction,finish:current.finish});try{let items=await api('/api/wheel-configurations/search?'+qs);el('catalog').className='';el('catalog').textContent=items.length?items.map(x=>'Configuration #'+x.configurationId+' · Product '+x.productId+' · Supplier '+x.supplierId+' · Supplier price not confirmed').join('\n'):'No exact catalog match. Check custom-order availability with your supplier.'}catch(e){el('feedback').textContent=e.message}}
 async function saveReview(){if(!current){el('feedback').textContent='Select an inquiry first';return}let price=val('price')?Number(val('price')):null;try{const updated=await api('/api/leads/'+current.id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({status:val('status'),internalNote:val('note')||null,draftPrice:price,draftCurrency:price===null?null:val('currency')})});current=updated;await refresh();selectLead(updated.id)}catch(e){el('feedback').textContent=e.message}}

@@ -12,7 +12,7 @@ public record LeadResponse(
     String intakeStatus, String status, List<String> missingFields,
     String nextAction, String suggestedEnglishReply, boolean requiresHumanReview,
     String internalNote, BigDecimal draftPrice, String draftCurrency,
-    LocalDateTime createdAt
+    LocalDateTime createdAt, LocalDateTime completedAt
 ) {
     public static LeadResponse of(SalesLead entity, IntakeAnalysisResult result) {
         return new LeadResponse(entity.getId(),entity.getCustomerMessage(),entity.getCustomerName(),entity.getCustomerEmail(),entity.getCustomerPhone(),
@@ -22,6 +22,6 @@ public record LeadResponse(
             entity.getIntakeStatus(),entity.getStatus(),result.missingFields(),
             result.nextAction(),result.suggestedEnglishReply(),true,
             entity.getInternalNote(),entity.getDraftPrice(),entity.getDraftCurrency(),
-            entity.getCreatedAt());
+            entity.getCreatedAt(), entity.getCompletedAt());
     }
 }
