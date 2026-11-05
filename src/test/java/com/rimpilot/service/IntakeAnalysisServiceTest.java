@@ -45,6 +45,22 @@ class IntakeAnalysisServiceTest {
     }
 
     @Test
+    void stylePreferenceLeadsToRelevantQuestionsWithoutDemandingWheelModel() {
+        var result = service.analyze(new IntakeAnalysisRequest(
+            "20 inch Hamann 18 spoke wheels for 2015 BMW 640i F13 Coupe",
+            "BMW", "640i F13 Coupe", 2015, 20,
+            null, null, null, null, "Hamann style (18 spoke)"
+        ));
+        assertEquals("NEEDS_INFORMATION", result.status());
+        assertTrue(result.suggestedEnglishReply().contains("Hamann style"));
+        assertTrue(result.suggestedEnglishReply().contains("2015 BMW 640i F13 Coupe"));
+        assertFalse(result.suggestedEnglishReply().contains("wheel model or construction"));
+        assertFalse(result.suggestedEnglishReply().contains("Are you looking for a particular design"));
+        assertTrue(result.suggestedEnglishReply().contains("finish"));
+        assertTrue(result.suggestedEnglishReply().contains("four wheels"));
+    }
+
+    @Test
     void invalidQuantityIsRejectedBeforeAnyPricing() {
         assertThrows(ResponseStatusException.class, () ->
             service.analyze(new IntakeAnalysisRequest("quote please",
