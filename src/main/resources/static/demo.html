@@ -529,6 +529,178 @@ function populatePhone(prefix,international){
  input.dataset.initialDigits=input.value;
  input.dataset.initialCode=el(prefix+'Country').value==='__other'?el(prefix+'Dial').value:el(prefix+'Country').value;
 }
+/* Independent commercial proposals: linked to inquiries, never auto-sent. */
+let salesQuotes=[],selectedSalesQuote=null;
+const QUOTE_LABELS={
+ DRAFT:'Draft',INTERNAL_REVIEW:'Awaiting internal approval',
+ SENT:'Sent · awaiting customer',REVISION_REQUESTED:'Revision requested',
+ ACCEPTED:'Accepted',DECLINED:'Declined',EXPIRED:'Expired'
+};
+function quoteTone(status){
+ return ({DRAFT:'tone-neutral',INTERNAL_REVIEW:'tone-amber',SENT:'tone-blue',
+ REVISION_REQUESTED:'tone-purple',ACCEPTED:'tone-green',DECLINED:'tone-gray',
+ EXPIRED:'tone-gray'})[status]||'tone-neutral';
+}
+function quoteCurrency(value,currency){
+ return new Intl.NumberFormat('en-US',{style:'currency',currency:currency||'USD'}).format(Number(value));
+}
+function selectedQuoteLead(q){
+ return leadList.find(x=>x.id===q.leadId);
+}
+function quoteErr(message){el('quotesFeedback').textContent=message}
+async function refreshQuotes(){
+ try{
+  salesQuotes=await api('/api/quotes');
+  const draft=salesQuotes.filter(q=>q.status==='DRAFT'||q.status==='INTERNAL_REVIEW').length;
+  const sent=salesQuotes.filter(q=>q.status==='SENT').length;
+  const accepted=salesQuotes.filter(q=>q.status==='ACCEPTED').length;
+  el('quoteCountDraft').textContent=draft;el('quoteCountSent').textContent=sent;
+  el('quoteCountAccepted').textContent=accepted;
+  el('navQuoteCount').textContent='('+salesQuotes.length+')';
+  const old=el('quoteLead').value;const select=el('quoteLead');
+  select.replaceChildren();
+  let p=document.createElement('option');p.value='';p.textContent='Select a customer';select.append(p);
+  for(const lead of leadList.filter(x=>!x.completedAt)){
+    p=document.createElement('option');p.value=lead.id;
+    p.textContent='#'+lead.id+' · '+(lead.customerName||'Unnamed customer')+' · '+[lead.vehicleBrand,lead.vehicleModel].filter(Boolean).join(' ');
+    select.append(p);
+  }
+  if([...select.options].some(o=>o.value===old))select.value=old;
+  renderQuotes();
+  if(selectedSalesQuote){
+   const latest=salesQuotes.find(q=>q.id===selectedSalesQuote.id);
+   if(latest)await selectSalesQuote(latest.id);
+   else{selectedSalesQuote=null;el('quoteSelectedEditor').hidden=true}
+  }
+ }catch(e){quoteErr('Could not load quotes: '+e.message)}
+}
+function renderQuotes(){
+ const query=el('quoteSearch').value.trim().toLowerCase(),filter=el('quoteFilter').value;
+ const host=el('quoteList');host.replaceChildren();
+ const matches=salesQuotes.filter(q=>{
+  const lead=selectedQuoteLead(q),customer=q.customerName||lead?.customerName||'';
+  return (filter==='ALL'||q.status===filter) &&
+   (!query||[q.id,q.leadId,customer,q.vehicleDescription,q.wheelDescription].some(v=>String(v??'').toLowerCase().includes(query)));
+ });
+ if(!matches.length){const p=document.createElement('p');p.className='empty';p.textContent='No quotes match this filter.';host.append(p)}
+ for(const q of matches){
+  const btn=document.createElement('button');
+  btn.type='button';btn.className='quote-record '+quoteTone(q.status)+(selectedSalesQuote?.id===q.id?' active':'');
+  const heading=document.createElement('span');heading.className='quote-name';
+  heading.textContent='Q-'+String(q.id).padStart(4,'0')+' · '+(q.customerName||selectedQuoteLead(q)?.customerName||'Unnamed customer');
+  const meta=document.createElement('small');meta.textContent='Inquiry #'+q.leadId+' · v'+q.versionNumber+' · '+quoteCurrency(q.amount,q.currency);
+  const badge=document.createElement('small');badge.textContent=QUOTE_LABELS[q.status]||q.status;
+  btn.append(heading,meta,badge);btn.onclick=()=>selectSalesQuote(q.id);host.append(btn);
+ }
+}
+function fillQuoteMeta(q){
+ const lead=selectedQuoteLead(q);
+ const box=el('quoteSelectedMeta');box.replaceChildren();
+ const fields=[
+ ['Customer',q.customerName||lead?.customerName||'Unnamed customer'],
+ ['Inquiry','#'+q.leadId],['Wheel design',q.wheelDescription],
+ ['Vehicle',q.vehicleDescription||'Not specified'],
+ ['Approved total',quoteCurrency(q.amount,q.currency)],
+ ['Version','v'+q.versionNumber],
+ ['Created',q.createdAt?new Date(q.createdAt).toLocaleDateString('en-US'):'—'],
+ ['Sent',q.sentAt?new Date(q.sentAt).toLocaleDateString('en-US'):'Not recorded'],
+ ['Valid until',q.validUntil||'Not set'],
+ ['Notes',q.notes||'No notes']
+ ];
+ for(const [label,value] of fields){
+  const item=document.createElement('div'),name=document.createElement('small'),detail=document.createElement('strong');
+  name.textContent=label;detail.textContent=value;item.append(name,detail);box.append(item);
+ }
+}
+async function selectSalesQuote(id){
+ const q=salesQuotes.find(x=>x.id===id);if(!q)return;
+ selectedSalesQuote=q;el('quoteSelectedEditor').hidden=false;
+ el('quoteSelectedSummary').textContent='';
+ el('quoteSelectedTitle').textContent='Q-'+String(q.id).padStart(4,'0')+' · v'+q.versionNumber;
+ el('quoteSelectedStatus').textContent=QUOTE_LABELS[q.status]||q.status;
+ el('quoteSelectedStatus').className='lead-status '+quoteTone(q.status);
+ el('quoteStatus').value=q.status;
+ el('quoteRevisionDescription').value=q.wheelDescription;
+ el('quoteRevisionAmount').value=q.amount;
+ el('quoteRevisionCurrency').value=q.currency;
+ el('quoteRevisionValidity').value=q.validUntil||'';
+ el('quoteRevisionNotes').value=q.notes||'';
+ el('quoteRevisionForm').open=false;
+ fillQuoteMeta(q);renderQuotes();
+ try{
+  const history=await api('/api/quotes/'+q.id+'/revisions');
+  const box=el('quoteRevisionHistory');box.replaceChildren();
+  for(const revision of history){
+   const row=document.createElement('div');row.className='quote-revision-row';
+   row.textContent='v'+revision.versionNumber+' · '+revision.wheelDescription+' · '+quoteCurrency(revision.amount,revision.currency);
+   box.append(row);
+  }
+ }catch(e){quoteErr('Unable to load revisions: '+e.message)}
+}
+function quotePayload(revision=false){
+ const pre=revision?'quoteRevision':'quote';
+ const description=el(revision?'quoteRevisionDescription':'quoteDesign').value.trim();
+ const amountText=el(revision?'quoteRevisionAmount':'quoteAmount').value;
+ const amount=Number(amountText);
+ if(!description || amountText==='' || !Number.isFinite(amount)||amount<0)throw new Error('Enter a wheel design and a valid approved total.');
+ const currency=el(revision?'quoteRevisionCurrency':'quoteCurrency').value;
+ const notes=el(revision?'quoteRevisionNotes':'quoteNotes').value.trim()||null;
+ const validUntil=el(revision?'quoteRevisionValidity':'quoteValidity').value||null;
+ return {wheelDescription:description,amount,currency,notes,validUntil};
+}
+async function createSalesQuote(){
+ const leadId=Number(el('quoteLead').value);
+ if(!leadId){quoteErr('Choose the customer inquiry before creating a quote.');return}
+ const lead=leadList.find(l=>l.id===leadId);
+ if(!lead||lead.completedAt){quoteErr('Select an active customer inquiry.');return}
+ try{
+  const payload={...quotePayload(),leadId};
+  if(!window.confirm('Confirm that the customer selected a design and you reviewed its specifications and total?'))return;
+  const quote=await api('/api/quotes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  quoteErr('Draft Q-'+String(quote.id).padStart(4,'0')+' created. It has not been sent.');
+  await refreshQuotes();await selectSalesQuote(quote.id);
+ }catch(e){quoteErr('Unable to create quote: '+e.message)}
+}
+async function saveQuoteStatus(){
+ if(!selectedSalesQuote)return;
+ const status=el('quoteStatus').value;
+ if(status==='SENT' && !window.confirm('Have you actually sent this quote to the customer? This only records the sending; no message will be sent.'))return;
+ if(['ACCEPTED','DECLINED','EXPIRED'].includes(status) && !window.confirm('Record this quote as '+QUOTE_LABELS[status]+'?'))return;
+ try{
+  const q=await api('/api/quotes/'+selectedSalesQuote.id+'/status',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({status})});
+  quoteErr('Q-'+String(q.id).padStart(4,'0')+' updated to '+QUOTE_LABELS[status]+'.');
+  await refreshQuotes();
+ }catch(e){quoteErr('Unable to update quote: '+e.message)}
+}
+async function saveQuoteRevision(){
+ if(!selectedSalesQuote)return;
+ try{
+  const input=quotePayload(true);
+  if(!window.confirm('Create a new version? The original version will remain in the history. The new version starts as Draft.'))return;
+  const q=await api('/api/quotes/'+selectedSalesQuote.id+'/revisions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(input)});
+  quoteErr('Version '+q.versionNumber+' saved as Draft; it needs review before sending.');
+  await refreshQuotes();
+ }catch(e){quoteErr('Unable to revise quote: '+e.message)}
+}
+function printSelectedQuote(){
+ if(!selectedSalesQuote)return;
+ const q=selectedSalesQuote;
+ if(!window.confirm('Print the current reviewed quote? Verify product specifications and commercial terms before sending.'))return;
+ el('printQuoteCustomer').textContent='Quote Q-'+String(q.id).padStart(4,'0')+' · v'+q.versionNumber+' | '+(q.customerName||'Customer not specified');
+ const lines=[['Vehicle',q.vehicleDescription||'Confirm with seller'],
+  ['Wheel design / specification',q.wheelDescription],
+  ['Quote amount',quoteCurrency(q.amount,q.currency)],
+  ['Valid until',q.validUntil||'Not specified'],
+  ['Quote status',QUOTE_LABELS[q.status]||q.status]];
+ const t=el('printTable');t.replaceChildren();const h=t.insertRow();
+ for(const label of ['Description','Details']){const th=document.createElement('th');th.textContent=label;h.append(th)}
+ for(const [key,value] of lines){const row=t.insertRow();row.insertCell().textContent=key;row.insertCell().textContent=value}
+ el('printQuoteTotal').textContent='Total: '+quoteCurrency(q.amount,q.currency);
+ el('printQuoteTerms').textContent='Seller notes / confirmed terms:\n'+(q.notes||'Confirm terms with seller before sending.');
+ const photo=el('printWheelImage');photo.hidden=true;photo.removeAttribute('src');
+ window.print();
+}
+
 function switchWorkspace(view){
  for(const name of ['new','customers','quotes']){
   const active=view===name;
