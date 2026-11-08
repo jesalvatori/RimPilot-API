@@ -28,6 +28,7 @@
     .inquiry-specs summary{list-style:auto}
     .inquiry-specs[open] summary{margin-bottom:14px}
 
+    .catalog-item{cursor:pointer;transition:box-shadow .15s,border-color .15s}.catalog-item:hover{border-color:var(--blue);box-shadow:0 4px 18px rgba(37,99,235,.12)}.catalog-item:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
     .record-open-row{cursor:pointer}.record-open-row:hover{background:var(--blue-soft)!important}.record-open-row:focus-visible{outline:3px solid var(--blue);outline-offset:-3px}
 </style>
 </head>
@@ -155,7 +156,37 @@
     function customers(){const records=db.customers.filter(c=>(filter==='all'||filter==='Active'&&!c.archived||filter==='Archived'&&c.archived)&&matches(`${c.name} ${c.email} ${c.phone} ${country(c.country)?.name||''}`));return heading('Customers','',`<button class="btn btn-primary" data-action="new-customer">${icon('user-plus')} New customer</button>`)+`<section class="surface">${toolbar(['Active','Archived'],'Search name, email or phone…')}<div id="results">${table(['Customer','Contact','Country','Inquiries / quotes','Last activity'],records.map(c=>[
       `<span class="font-semibold" style="color:var(--blue)">${E(c.name)}</span>${c.archived?'<div class="text-xs muted mt-1">Archived</div>':''}`,`<div class="text-xs">${E(c.email||'No email')}</div><div class="muted text-xs mt-1">${E(phoneText(c))}</div>`,E(country(c.country)?`${country(c.country).flag} ${country(c.country).name}`:'Not specified'),`${db.inquiries.filter(i=>i.customerId===c.id).length} inquiries<div class="text-xs muted mt-1">${db.quotes.filter(q=>q.customerId===c.id).length} quotes</div>`,dateText(lastActivity(c.id))]),records.map(c=>({id:c.id,action:'view-customer',label:'customer '+c.name})))}</div></section>`;}
     function wheelArt(index=0){const colors=['#586577','#212b38','#a3adba','#52596b','#9a8060'];return`<svg class="wheel" viewBox="0 0 220 220" role="img" aria-label="Alloy wheel illustration"><circle cx="110" cy="110" r="99" fill="#17202d"/><circle cx="110" cy="110" r="89" fill="#404b5b" stroke="#8d99a8" stroke-width="3"/><circle cx="110" cy="110" r="78" fill="#101925"/>${Array.from({length:10},(_,i)=>`<path d="M104 104 L92 30 L106 24 L119 102 L116 112Z" fill="${colors[index%5]}" stroke="#b0bac8" stroke-width=".6" transform="rotate(${i*36} 110 110)"/>`).join('')}<circle cx="110" cy="110" r="22" fill="#455163" stroke="#a3afbe" stroke-width="2"/>${Array.from({length:5},(_,i)=>`<circle cx="110" cy="95" r="3" fill="#111827" transform="rotate(${i*72} 110 110)"/>`).join('')}<circle cx="110" cy="110" r="8" fill="#1c2738" stroke="#a3afbe"/></svg>`;}
-    function catalog(){const records=db.products.filter(p=>(filter==='all'||filter==='Active'&&p.active||filter==='Inactive'&&!p.active||p.currency===filter)&&matches(`${p.name} ${p.code} ${p.diameters} ${p.bolt} ${p.supplier}`));return heading('Wheel catalog','Product specifications and pricing, in one place.',`<button class="btn btn-primary" data-action="new-product">${icon('plus')} Add product</button>`)+`<div class="surface mb-5">${toolbar(['Active','Inactive','USD','EUR','BRL'],'Search model, code, size or supplier…')}</div><div id="results"><div class="grid sm:grid-cols-2 xl:grid-cols-3 gap-5">${records.map(p=>`<article class="surface overflow-hidden"><div class="relative h-48 flex items-center justify-center" style="background:var(--subtle)"><span class="absolute top-4 left-4">${badge(p.active?'Active':'Inactive')}</span>${wheelArt(db.products.indexOf(p))}</div><div class="p-5"><div class="flex items-start justify-between gap-3"><div><h2 class="text-lg font-bold">${E(p.name)}</h2><p class="text-xs muted mt-1">${E(p.code)} · ${p.currency}</p></div>${action('Edit','edit-product',p.id,'pencil')}</div><dl class="grid grid-cols-2 gap-3 text-xs my-5">${[['Diameter',p.diameters+'″'],['Width',p.widths+'″'],['Bolt pattern',p.bolt],['Offset',p.offset]].map(([k,v])=>`<div><dt class="muted mb-1">${k}</dt><dd>${E(v)}</dd></div>`).join('')}<div class="col-span-2"><dt class="muted mb-1">Finishes</dt><dd>${E(p.finishes)}</dd></div></dl><div class="border-t pt-4 space-y-2 text-xs" style="border-color:var(--border)"><div class="flex justify-between"><span class="muted">Individual wheel</span><strong>${money(p.unit,p.currency)}</strong></div><div class="flex justify-between"><span class="muted">Set of 4</span><strong>${money(p.set,p.currency)}</strong></div><div class="flex justify-between"><span class="muted">Internal cost / wheel</span><span>${money(p.cost,p.currency)}</span></div><div class="flex justify-between gap-3"><span class="muted">Supplier</span><span>${E(p.supplier)}</span></div></div><p class="text-[11px] muted mt-4">Fitment requires verification</p></div></article>`).join('')}</div>${records.length?'':empty('No products found.')}</div>`;}
+    function catalog(){const records=db.products.filter(p=>(filter==='all'||filter==='Active'&&p.active||filter==='Inactive'&&!p.active||p.currency===filter)&&matches(`${p.name} ${p.code} ${p.diameters} ${p.bolt} ${p.supplier}`));return heading('Wheel catalog','',`<button class="btn btn-primary" data-action="new-product">${icon('plus')} Add product</button>`)+`<div class="surface mb-5">${toolbar(['Active','Inactive','USD','EUR','BRL'],'Search model, code, size or supplier…')}</div><div id="results"><div class="grid sm:grid-cols-2 xl:grid-cols-3 gap-5">${records.map(p=>`<article class="surface overflow-hidden catalog-item" role="button" tabindex="0" aria-label="View ${E(p.name)}" data-action="view-product" data-id="${E(p.id)}"><div class="relative h-48 flex items-center justify-center" style="background:var(--subtle)"><span class="absolute top-4 left-4">${badge(p.active?'Active':'Inactive')}</span>${wheelArt(db.products.indexOf(p))}</div><div class="p-5"><div class="flex items-start justify-between gap-3"><div><h2 class="text-lg font-bold">${E(p.name)}</h2><p class="text-xs muted mt-1">${E(p.code)} · ${p.currency}</p></div></div><dl class="grid grid-cols-2 gap-3 text-xs my-5">${[['Diameter',p.diameters+'″'],['Width',p.widths+'″'],['Bolt pattern',p.bolt],['Offset',p.offset]].map(([k,v])=>`<div><dt class="muted mb-1">${k}</dt><dd>${E(v)}</dd></div>`).join('')}<div class="col-span-2"><dt class="muted mb-1">Finishes</dt><dd>${E(p.finishes)}</dd></div></dl><div class="border-t pt-4 space-y-2 text-xs" style="border-color:var(--border)"><div class="flex justify-between"><span class="muted">Individual wheel</span><strong>${money(p.unit,p.currency)}</strong></div><div class="flex justify-between"><span class="muted">Set of 4</span><strong>${money(p.set,p.currency)}</strong></div><div class="flex justify-between"><span class="muted">Internal cost / wheel</span><span>${money(p.cost,p.currency)}</span></div><div class="flex justify-between gap-3"><span class="muted">Supplier</span><span>${E(p.supplier)}</span></div></div></div></article>`).join('')}</div>${records.length?'':empty('No products found.')}</div>`;}
+    function productView(id){
+      const p=db.products.find(x=>x.id===id);if(!p)return;
+      const productIndex=db.products.indexOf(p);
+      openModal(p.name,`
+        <div class="flex flex-wrap items-start gap-5 mb-6">
+          <div class="flex items-center justify-center rounded-xl shrink-0" style="background:var(--subtle);width:180px;height:180px">${wheelArt(productIndex)}</div>
+          <div class="flex-1 min-w-[160px]"><div class="text-xs muted mb-2">${E(p.code)} · ${E(p.currency)}</div>
+            ${badge(p.active?'Active':'Inactive')}
+            <h3 class="text-xl font-bold mt-3">${E(p.name)}</h3>
+          </div>
+        </div>
+        <h3 class="section-title mb-3">Available specifications</h3>
+        <dl class="grid grid-cols-2 gap-4 text-sm mb-6">
+          ${[['Diameters',p.diameters+'″'],['Widths',p.widths+'″'],['Bolt pattern',p.bolt],['Offset range',p.offset],['Available finishes',p.finishes]].map(([key,val])=>`<div><dt class="text-xs muted mb-1">${key}</dt><dd class="break-words">${E(val||'Not provided')}</dd></div>`).join('')}
+        </dl>
+        <h3 class="section-title mb-3">Selling prices</h3>
+        <div class="surface p-4 mb-5">
+          <div class="totals-row"><span>Price per wheel</span><strong>${money(p.unit,p.currency)}</strong></div>
+          <div class="totals-row"><span>Set of four</span><strong>${money(p.set,p.currency)}</strong></div>
+          <p class="text-xs muted mt-3">Five wheels = one set of four plus one individual wheel.</p>
+        </div>
+        <h3 class="section-title mb-3">Internal information</h3>
+        <div class="surface p-4 mb-4"><div class="totals-row"><span>Supplier</span><strong>${E(p.supplier)}</strong></div><div class="totals-row"><span>Cost per wheel</span><strong>${money(p.cost,p.currency)}</strong></div></div>
+        <p class="text-xs muted">Fitment requires verification. Prices and supplier details are not guaranteed availability or compatibility.</p>
+        <div class="flex flex-wrap gap-2 mt-6">
+          ${action('Edit product','edit-product',id,'pencil')}
+          ${action('Close','close-modal')}
+        </div>
+      `);
+    }
     function render(){
       $('#breadcrumb').textContent=NAV.find(n=>n[0]===page)?.[1]||'Overview';
       $('#navigation').innerHTML=NAV.map(([key,label,symbol])=>`<button class="nav-link ${page===key?'active':''}" data-action="navigate" data-page="${key}" ${page===key?'aria-current="page"':''}>${icon(symbol)}${label}${key==='inquiries'?`<span class="ml-auto text-[10px] rounded px-1.5 py-0.5" style="background:var(--subtle)">${db.inquiries.filter(isOpen).length}</span>`:''}</button>`).join('');
@@ -346,7 +377,7 @@
       if(a==='navigate')return navigate(b.dataset.page,b.dataset.filter||'all');if(a==='close-modal')return closeModal();
       if(a==='new-inquiry')return inquiryEditor();if(a==='edit-inquiry')return inquiryEditor(id);if(a==='view-inquiry')return inquiryView(id);if(a==='customer-inquiry')return inquiryEditor('',id);
       if(a==='new-customer')return customerEditor();if(a==='edit-customer')return customerEditor(id);if(a==='view-customer')return customerHistory(id);if(a==='remove-customer')return removeCustomer(id);
-      if(a==='new-product')return productEditor();if(a==='edit-product')return productEditor(id);
+      if(a==='new-product')return productEditor();if(a==='edit-product')return productEditor(id);if(a==='view-product')return productView(id);
       if(a==='new-quote'){if(!db.customers.some(c=>!c.archived))return toast('Add an active customer first.');return quoteEditor();}
       if(a==='inquiry-quote')return quoteEditor('',id);if(a==='edit-quote')return quoteEditor(id);if(a==='view-quote')return quoteView(id);if(a==='customer-preview')return quoteView(id,true);
       if(a==='complete-inquiry'||a==='reopen-inquiry'){const i=inquiryById(id);i.status=a==='complete-inquiry'?'Completed':'New';i.updatedAt=now();save();render();inquiryView(id);toast(a==='complete-inquiry'?'Inquiry completed.':'Inquiry reopened.');return;}
@@ -389,12 +420,13 @@
     });
     $('#openMenu').addEventListener('click',openMenu);$('#closeMenu').addEventListener('click',()=>{closeMenu();$('#openMenu').focus();});$('#mobileOverlay').addEventListener('click',()=>{closeMenu();$('#openMenu').focus();});
     document.addEventListener('keydown',event=>{
-      const row=event.target.closest('.record-open-row');
+      const row=event.target.closest('.record-open-row, .catalog-item');
       if(row&&(event.key==='Enter'||event.key===' ')){
         event.preventDefault();
         if(row.dataset.action==='view-quote')quoteView(row.dataset.id);
         else if(row.dataset.action==='view-inquiry')inquiryView(row.dataset.id);
         else if(row.dataset.action==='view-customer')customerHistory(row.dataset.id);
+        else if(row.dataset.action==='view-product')productView(row.dataset.id);
         return;
       }
       if(event.key==='Escape'&&!$('#modal').open){closeMenu();}if(event.key==='Tab'&&innerWidth<768&&$('#openMenu').getAttribute('aria-expanded')==='true'&&!$('#modal').open){const controls=$$('a,button',$('#sidebar')).filter(el=>!el.disabled&&el.getClientRects().length),first=controls[0],last=controls.at(-1);if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}}});
