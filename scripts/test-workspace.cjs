@@ -1,0 +1,132 @@
+/* Run with: node scripts/test-workspace.cjs
+ * Exercises the standalone workspace's business logic and event handlers.
+ * A lightweight DOM adapter is used; this does not replace real-browser QA.
+ */
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const source = fs.readFileSync(path.join(__dirname, '../src/main/resources/static/index.html'), 'utf8');
+const scripts = [...source.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(m => m[1]).filter(s => s.trim());
+scripts.forEach(s => new vm.Script(s));
+const appScript = scripts.at(-1);
+const storage = new Map();
+const nodes = new Map(), handlers = new Map();
+function element() {
+  const classes = new Set();
+  return {
+    innerHTML:'', textContent:'', open:false, isConnected:true, hidden:false, value:'',
+    classList:{add:x=>classes.add(x),remove:x=>classes.delete(x),contains:x=>classes.has(x),toggle(x,v){if(v??!classes.has(x))classes.add(x);else classes.delete(x);}},
+    addEventListener(){}, setAttribute(k,v){this[k]=v;}, getAttribute(k){return this[k];},
+    focus(){}, append(){}, remove(){}, replaceChildren(){this.innerHTML='';},
+    showModal(){this.open=true;}, close(){this.open=false;}, getClientRects(){return [{}];}
+  };
+}
+function node(s) { if(!nodes.has(s))nodes.set(s,element());return nodes.get(s); }
+const document = {
+  querySelector:node, querySelectorAll:()=>[], createElement:element,
+  documentElement:element(),activeElement:element(),
+  addEventListener(type,fn){handlers.set(type,fn);}
+};
+const context = vm.createContext({
+  document,window:{addEventListener(){},print(){}},console,Intl,Date,Math,Number,String,JSON,Array,Object,Set,
+  globalThis:{crypto:require('node:crypto').webcrypto},
+  location:{hash:''},history:{replaceState(){}},innerWidth:1440,
+  matchMedia:()=>({matches:false,addEventListener(){}}),
+  localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},
+  setTimeout(){},confirm:()=>true,
+  FormData:class{constructor(form){this.values=form.values;}get(k){return this.values[k]??null;}}
+});
+const run = code => vm.runInContext(code,context);
+vm.runInContext(appScript,context);
+function form(id,values,recordId='') {
+  const f={id,values,dataset:{id:recordId},elements:{},reportValidity:()=>true};
+  Object.entries(values).forEach(([k,v])=>f.elements[k]={value:String(v),setCustomValidity(){}});
+  nodes.set('#'+id,f);return f;
+}
+function submit(f){handlers.get('submit')({target:f,preventDefault(){}});}
+function click(action,id=''){const b={dataset:{action,id}};handlers.get('click')({target:{closest:()=>b}});}
+let checks=0;
+function test(name,fn){fn();checks++;console.log('PASS',name);}
+
+test('All five sections render and seed metrics match the pipeline',()=>{
+  for(const name of ['overview','inquiries','quotes','customers','catalog'])assert.ok(run(`${name}()`).length>200);
+  assert.equal(run('db.inquiries.filter(isOpen).length'),3);
+  assert.ok(run('overview()').includes('data-filter="Awaiting approval"'));
+});
+test('Set-of-four pricing handles 1, 4, 5, 8 and 9 wheels',()=>{
+  for(const [qty,total] of [[1,420],[4,1550],[5,1970],[8,3100],[9,3520]])assert.equal(run(`lineTotal({qty:${qty},unit:420,set:1550})`),total);
+  assert.equal(run('totals(db.quotes[0]).total'),2100);
+  assert.equal(run('lineTotal({qty:5,unit:0.1,set:0.3})'),0.4);
+});
+test('Expired quotes are derived without changing final customer decisions',()=>{
+  assert.equal(run('quoteStatus(db.quotes[3])'),'Expired');
+  assert.equal(run("quoteStatus({validity:days(-1),status:'Approved'})"),'Approved');
+});
+test('Create an incomplete inquiry and reuse the same customer by email',()=>{
+  submit(form('inquiryForm',{name:'Demo Tester',email:'TESTER@example.com',description:'Five wheels please',status:'auto'}));
+  assert.equal(run('db.inquiries[0].status'),'Missing information');
+  assert.equal(run('db.customers[0].email'),'tester@example.com');
+  const count=run('db.customers.length');
+  submit(form('inquiryForm',{name:'Demo Tester',email:'tester@example.com',description:'Updated request',status:'auto'}));
+  assert.equal(run('db.customers.length'),count);
+  assert.equal(run('db.inquiries[0].customerId===db.inquiries[1].customerId'),true);
+});
+test('Create a linked quote, preserving an open inquiry and correct totals',()=>{
+  const cid=run('db.inquiries[0].customerId'),iid=run('db.inquiries[0].id');
+  form('quoteForm',{customerId:cid,inquiryId:iid,vehicle:'2022 Audi S5',currency:'USD',validity:run('days(14)'),status:'Draft',freight:180,discount:50,notes:'Commercial terms'});
+  run(`quoteEditor('',${JSON.stringify(iid)})`);
+  click('add-line');
+  run('quoteDraft.items[0].qty=5; updateQuoteTotals()');
+  assert.ok(node('#quoteTotals').innerHTML.includes('$2,100.00'));
+  assert.ok(node('#quoteLines').innerHTML.includes('data-line-field="qty"'));
+  submit(nodes.get('#quoteForm'));
+  assert.equal(run('db.quotes[0].inquiryId'),iid);
+  assert.equal(run('totals(db.quotes[0]).total'),2100);
+  assert.equal(run('isOpen(db.inquiries[0])'),true);
+});
+test('Commercial snapshots resist later catalog edits and omit internal costs',()=>{
+  run('db.products[0].unit=999');
+  assert.equal(run('db.quotes[0].items[0].unit'),420);
+  const markup=run('customerQuoteMarkup(db.quotes[0])');
+  assert.ok(markup.includes('1 set of 4 + 1 individual wheel'));
+  assert.ok(markup.includes('$2,100.00'));
+  assert.ok(!/Supplier cost|Internal cost|Product margin|Northline Forge/.test(markup));
+});
+test('Manual send, approval request and approval persist without completing inquiry',()=>{
+  const qid=run('db.quotes[0].id');
+  click('send-quote',qid);assert.equal(run('db.quotes[0].status'),'Sent');
+  click('await-quote',qid);assert.equal(run('db.quotes[0].status'),'Awaiting approval');
+  click('approve-quote',qid);assert.equal(run('db.quotes[0].status'),'Approved');
+  assert.equal(run('isOpen(db.inquiries[0])'),true);
+  click('complete-inquiry',run('db.inquiries[0].id'));assert.equal(run('db.inquiries[0].status'),'Completed');
+  click('reopen-inquiry',run('db.inquiries[0].id'));assert.equal(run('db.inquiries[0].status'),'New');
+});
+test('Discount validation rejects an amount above subtotal',()=>{
+  run('quoteDraft=JSON.parse(JSON.stringify(db.quotes[0]))');
+  const q=JSON.parse(run('JSON.stringify(quoteDraft)'));
+  const f=form('quoteForm',{customerId:q.customerId,inquiryId:q.inquiryId,vehicle:q.vehicle,currency:q.currency,validity:q.validity,status:'Draft',freight:0,discount:999999,notes:''});
+  f.elements.discount.setCustomValidity=function(message){this.error=message;};
+  run('updateQuoteTotals()');
+  assert.equal(f.elements.discount.error,'Discount cannot exceed the item subtotal.');
+  const count=run('db.quotes.length');submit(f);assert.equal(run('db.quotes.length'),count);
+});
+test('Untrusted names, requests and quote notes remain escaped',()=>{
+  run(`db.customers[0].name='<img src=x onerror=alert(1)>';db.inquiries[0].description='<script>alert(1)</script>';db.quotes[0].notes='<img src=x onerror=alert(1)>'`);
+  const html=run('customers()+inquiries()+customerQuoteMarkup(db.quotes[0])');
+  assert.ok(!html.includes('<img src=x'));assert.ok(!html.includes('<script>alert'));
+  assert.ok(html.includes('&lt;img'));
+});
+test('Linked customer archive and inquiry deletion preserve quotes',()=>{
+  const cid=run('db.inquiries[0].customerId'),iid=run('db.inquiries[0].id'),count=run('db.quotes.length');
+  click('remove-customer',cid);assert.equal(run(`customerById(${JSON.stringify(cid)}).archived`),true);
+  click('delete-inquiry',iid);assert.equal(run('db.quotes.length'),count);
+  assert.equal(run('db.quotes[0].inquiryId'),'');
+});
+test('Browser storage contains all saved entities and counters',()=>{
+  const saved=JSON.parse(storage.get('rimpilot-workspace-v1'));
+  assert.equal(saved.version,1);assert.equal(saved.quotes[0].status,'Approved');
+  assert.ok(saved.counters.quote>=6);assert.ok(saved.customers.some(c=>c.archived));
+});
+console.log(`${checks} checks passed. Real-browser layout and print QA remain separate.`);

@@ -220,7 +220,7 @@ button.primary:hover{background:white}
 @media(max-width:900px){.quotes-workspace .quotes-content{grid-template-columns:1fr}}
 </style></head>
 <body><main>
-<header><div class="brand">Rim<span>Pilot</span><small style="display:block;font-size:11px;letter-spacing:.3px;font-weight:500">Custom wheel sales workspace</small></div><div class="stamp">PRIVATE WORKSPACE · DEMO</div></header>
+<header><div class="brand">Rim<span>Pilot</span><small style="display:block;font-size:11px;letter-spacing:.3px;font-weight:500">Custom wheel sales workspace</small></div><div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap"><a href="index.html" style="color:#dbeafe;font-size:12px;text-decoration:underline">Open new UI demo · separate browser data</a><div class="stamp">PRIVATE WORKSPACE · DEMO</div></div></header>
 <section class="hero"><div><div class="eyebrow">CUSTOM WHEEL SALES · QUOTE MANAGEMENT</div><h1>Every detail. One seamless quote.</h1><p>Manage custom wheel inquiries, review technical specifications and prepare client-ready proposals — all in one workspace.</p></div><div class="stamp" id="health">Checking API…</div></section>
 <nav class="workspace-tabs" aria-label="RimPilot sections"><button id="tabNew" class="workspace-tab active" aria-selected="true" onclick="switchWorkspace('new')">New inquiry</button><button id="tabCustomers" class="workspace-tab" aria-selected="false" onclick="switchWorkspace('customers')">Customers <span id="navCustomerCount"></span></button><button id="tabQuotes" class="workspace-tab" aria-selected="false" onclick="switchWorkspace('quotes')">Quotes <span id="navQuoteCount"></span></button></nav>
 <div class="grid workspace-view" id="workspaceNew">
@@ -1024,3 +1024,4 @@ function clearWheelSelection(){
 
 fetch('/api/health').then(r=>r.text()).then(x=>el('health').textContent='API ONLINE').catch(()=>el('health').textContent='API OFFLINE');refresh();renderWheelSelection();
 </script></body></html>
+
