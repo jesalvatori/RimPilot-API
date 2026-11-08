@@ -1,7 +1,7 @@
 package com.rimpilot.controller;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -24,12 +24,12 @@ import java.util.*;
 @RestController
 @RequestMapping("/api/ai")
 public class InquiryAiController {
-    private final ObjectMapper mapper;
+    private final JsonMapper mapper;
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build();
     @Value("${OPENAI_API_KEY:}") private String apiKey;
     @Value("${OPENAI_MODEL:gpt-4o-mini}") private String model;
 
-    public InquiryAiController(ObjectMapper mapper){this.mapper=mapper;}
+    public InquiryAiController(JsonMapper mapper){this.mapper=mapper;}
 
     public record AnalyzeRequest(@NotBlank @Size(max=5000) String message) {}
     public record AnalyzeResponse(Map<String,Object> extracted,List<String> missingFields,
