@@ -172,13 +172,69 @@
       openModal(id?'Edit inquiry':'New inquiry',`<form id="inquiryForm" data-id="${E(id)}">
         <section class="form-section"><h3 class="section-title mb-4">01 · Customer</h3><div class="mb-4">${selectField('Customer record','customerId',choices)}</div><div id="inquiryCustomerFields">${customerFields(c)}</div></section>
         <section class="form-section"><h3 class="section-title mb-4">02 · Vehicle</h3><div class="form-grid">${input('Make','make',i.make)}${input('Model','model',i.model)}${input('Year','year',i.year,'number','min="1900" max="2100" step="1"')}${input('Trim / version','trim',i.trim)}</div></section>
-        <section class="form-section"><div class="flex flex-wrap justify-between items-center gap-3 mb-4"><h3 class="section-title">03 · Request</h3>${action('Analyze message · demo','analyze-message','','sparkles')}</div><div class="mb-4">${textArea('Original message / request description *','description',i.description,'required maxlength="5000" placeholder="Paste the customer’s message…"')}</div><p class="text-xs muted mb-4">Demo extraction recognizes a sample message only. No AI service is connected.</p><div class="form-grid mb-4">${input('Preferred wheel model','desired',i.desired)}${input('Quantity of wheels','quantity',i.quantity??'','number','min="1" max="1000" step="1"')}${input('Diameter (inches)','diameter',i.diameter)}${input('Width (inches)','width',i.width)}${input('Bolt pattern','bolt',i.bolt)}${input('Offset','offset',i.offset)}${input('Finish','finish',i.finish)}${selectField('Inquiry status','status','<option value="auto">Automatic: new or missing information</option>'+options(IS,i.status))}</div>${textArea('Internal notes','notes',i.notes)}</section>
+        <section class="form-section"><div class="flex flex-wrap justify-between items-center gap-3 mb-4"><h3 class="section-title">03 · Request</h3>${action('Analyze message with AI','analyze-message','','sparkles')}</div><div class="mb-4">${textArea('Original message / request description *','description',i.description,'required maxlength="5000" placeholder="Paste the customer’s message…"')}</div><p class="text-xs muted mb-4">Uses OpenAI through the RimPilot Java server. The suggested details require seller review and never confirm fitment or pricing.</p><div id="aiAnalysisPanel" class="notice mb-4" ${i.aiSuggestedReply?"":"hidden"}><div id="aiAnalysisMessage" role="status" aria-live="polite"></div><label class="label mt-3" for="aiSuggestedReply">Suggested English reply (review before sending)</label><textarea id="aiSuggestedReply" class="field" rows="4" placeholder="AI response will appear here">${E(i.aiSuggestedReply||'')}</textarea><button type="button" class="btn mt-2" data-action="copy-ai-reply">Copy suggested reply</button><p class="text-xs mt-2">Nothing is sent to the customer automatically. Unconfirmed fields remain blank.</p></div><div class="form-grid mb-4">${input('Preferred wheel model','desired',i.desired)}${input('Quantity of wheels','quantity',i.quantity??'','number','min="1" max="1000" step="1"')}${input('Diameter (inches)','diameter',i.diameter)}${input('Width (inches)','width',i.width)}${input('Bolt pattern','bolt',i.bolt)}${input('Offset','offset',i.offset)}${input('Finish','finish',i.finish)}${selectField('Inquiry status','status','<option value="auto">Automatic: new or missing information</option>'+options(IS,i.status))}</div>${textArea('Internal notes','notes',i.notes)}</section>
         <div class="notice">Only the customer’s name and request description are required. Incomplete requests can be saved.</div><div class="form-actions">${action('Cancel','close-modal')}<button type="submit" class="btn btn-primary">Save inquiry</button></div></form>`);
+    }
+    async function analyzeInquiryMessage(){
+      const form=$('#inquiryForm');
+      if(!form)return;
+      const message=form.elements.description.value.trim();
+      if(!message){toast('Paste the customer message before analyzing.');return;}
+      const analyzeBtn=form.querySelector('[data-action="analyze-message"]');
+      if(analyzeBtn){analyzeBtn.disabled=true;analyzeBtn.textContent='Analyzing request…';}
+      try{
+        // Same-origin request: OpenAI key exists ONLY in Java environment variables.
+        // Opening index.html as file:// cannot access this endpoint.
+        if(location.protocol==='file:')throw new Error('Open RimPilot through http://localhost:8080/ instead of opening the HTML file directly.');
+        const res=await fetch('/api/ai/analyze',{
+          method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({message}),signal:AbortSignal.timeout(45000)
+        });
+        if(!res.ok){
+          let error='AI service temporarily unavailable';
+          if(res.status===503)error='OpenAI API key is not configured on the Java server.';
+          if(res.status===502)error='OpenAI could not analyze the request. Check quota and API configuration.';
+          throw new Error(error+' (HTTP '+res.status+')');
+        }
+        const result=await res.json();
+        if(result.mode!=='openai'||!result.requiresReview||!result.extracted)throw new Error('Unexpected analysis response.');
+        const mappings={
+          make:'make',model:'model',year:'year',trim:'trim',
+          desired:'desired',quantity:'quantity',diameter:'diameter',
+          width:'width',bolt:'bolt',offset:'offset',finish:'finish'
+        };
+        const applied=[],different=[];
+        for(const [key,formName] of Object.entries(mappings)){
+          const value=result.extracted[key];
+          if(value==null||String(value).trim()==='')continue;
+          const input=form.elements[formName];
+          if(!input)continue;
+          if(input.value.trim()&&input.value.trim()!==String(value).trim()){
+            different.push(formName);
+            continue; // Never replace an entered or previously confirmed value.
+          }
+          if(!input.value.trim()){input.value=String(value);applied.push(formName);}
+        }
+        const panel=$('#aiAnalysisPanel'),info=$('#aiAnalysisMessage');
+        panel.hidden=false;
+        const details=(result.missingFields||[]).map(x=>x.replace(/([A-Z])/g,' $1').toLowerCase()).join(', ');
+        info.textContent='AI extracted: '+(applied.join(', ')||'no new fields')+
+          '. Missing essential details: '+(details||'none')+
+          (different.length?'. Check differing existing values: '+different.join(', '):'')+
+          '. Review all fields before saving.';
+        $('#aiSuggestedReply').value=result.suggestedReply||'';
+        form.dataset.aiReviewed='pending';
+        toast('AI analysis ready. Review the extracted fields and reply.');
+      }catch(error){
+        toast(error.message||'Unable to analyze customer message.');
+      }finally{
+        if(analyzeBtn){analyzeBtn.disabled=false;analyzeBtn.innerHTML=icon('sparkles')+' Analyze message with AI';icons();}
+      }
     }
     function inquiryView(id){const i=inquiryById(id);if(!i)return;const c=customerById(i.customerId),gaps=missing(i),qs=db.quotes.filter(q=>q.inquiryId===id);openModal(i.number,`
       <div class="flex flex-wrap items-center justify-between gap-3 mb-6">${badge(i.status)}<span class="text-xs muted">Received ${dateText(i.createdAt)}</span></div><button class="link text-lg" data-action="view-customer" data-id="${E(i.customerId)}">${E(c?.name)}</button><p class="text-sm muted mt-2 mb-6">${E(vehicle(i))}</p><section class="surface p-5 mb-5"><h3 class="section-title mb-3">Customer request</h3><p class="text-sm leading-relaxed whitespace-pre-wrap">${E(i.description)}</p></section>
       <dl class="grid grid-cols-2 gap-5 text-sm mb-6">${[['Wheel model',i.desired],['Quantity',i.quantity],['Diameter',i.diameter],['Width',i.width],['Bolt pattern',i.bolt],['Offset',i.offset],['Finish',i.finish],['Destination',[c?.city,country(c?.country)?.name].filter(Boolean).join(', ')]].map(([k,v])=>`<div><dt class="text-xs muted mb-1">${k}</dt><dd>${E(v||'Not provided')}</dd></div>`).join('')}</dl>
-      ${gaps.length?`<div class="notice mb-5"><strong>Information to confirm</strong><p class="mt-1">${E(gaps.join(' · '))}</p></div>`:''}${i.notes?`<section class="mb-6"><h3 class="section-title mb-2">Internal notes</h3><p class="text-sm whitespace-pre-wrap">${E(i.notes)}</p></section>`:''}
+      ${i.aiSuggestedReply?`<section class="surface p-4 mb-5"><h3 class="section-title mb-2">AI-suggested reply · review before sending</h3><p class="text-sm whitespace-pre-wrap">${E(i.aiSuggestedReply)}</p><p class="text-xs muted mt-2">No message has been sent automatically.</p></section>`:''}${gaps.length?`<div class="notice mb-5"><strong>Information to confirm</strong><p class="mt-1">${E(gaps.join(' · '))}</p></div>`:''}${i.notes?`<section class="mb-6"><h3 class="section-title mb-2">Internal notes</h3><p class="text-sm whitespace-pre-wrap">${E(i.notes)}</p></section>`:''}
       <div class="flex flex-wrap gap-2 mb-6"><button class="btn btn-primary" data-action="inquiry-quote" data-id="${E(id)}">${icon('plus')} Create quote</button>${action('Edit','edit-inquiry',id,'pencil')}${i.status!=='Completed'?action('Mark completed','complete-inquiry',id,'check'):action('Reopen','reopen-inquiry',id)}${action('Delete','delete-inquiry',id,'trash-2')}</div>
       <h3 class="section-title mb-3">Linked quotes · ${qs.length}</h3>${qs.map(q=>`<button class="surface w-full p-4 mb-2 flex items-center justify-between text-left gap-3" data-action="view-quote" data-id="${E(q.id)}"><div class="text-sm font-semibold">${E(q.number)} <span class="muted font-normal ml-2">${money(totals(q).total,q.currency)}</span></div>${badge(quoteStatus(q))}</button>`).join('')||'<p class="text-sm muted">No quotes created yet.</p>'}`);}
     function quoteEditor(id='',inquiryId=''){
@@ -229,7 +285,13 @@
       if(a==='print-quote'){$('#printArea').innerHTML=customerQuoteMarkup(quoteById(id));window.print();return;}
       if(a==='add-line'){const p=availableProducts()[0];if(!p)return toast('Add an active catalog product in this quote’s currency first.');const i=inquiryById(quoteDraft.inquiryId);quoteDraft.items.push(itemFromProduct(p,Number(i?.quantity)||4));renderQuoteLines();updateQuoteTotals();return;}
       if(a==='remove-line'){quoteDraft.items.splice(Number(id),1);renderQuoteLines();updateQuoteTotals();return;}
-      if(a==='analyze-message'){const f=$('#inquiryForm');if(!f.elements.description.value.trim())f.elements.description.value='I need five 20-inch Aero V10 wheels in satin graphite for a 2022 Audi S5.';const t=f.elements.description.value.toLowerCase();if(!(t.includes('aero v10')&&t.includes('audi')&&t.includes('s5')))return toast('Demo parser: try “five 20-inch Aero V10 wheels in satin graphite for a 2022 Audi S5”.');const values={make:'Audi',model:'S5',year:t.includes('2022')?'2022':'',desired:'Aero V10',quantity:/five|\b5\b/.test(t)?5:/four|\b4\b/.test(t)?4:'',diameter:/20/.test(t)?'20':'',finish:/graphite/.test(t)?'Satin graphite':''};Object.entries(values).forEach(([key,value])=>{if(value)f.elements[key].value=value;});toast('Demo extraction complete. Review all fields before saving.');}
+      if(a==='analyze-message'){analyzeInquiryMessage();return;}
+      if(a==='copy-ai-reply'){
+        const reply=$('#aiSuggestedReply')?.value||'';
+        if(!reply.trim())return toast('No reply is available to copy.');
+        navigator.clipboard?.writeText(reply).then(()=>toast('Suggested reply copied.')).catch(()=>toast('Clipboard unavailable. Copy the text manually.'));
+        return;
+      }
     });
     document.addEventListener('input',event=>{const el=event.target;if(el.id==='searchInput'){search=el.value;refreshResults();return;}if(!el.closest('#quoteForm')||!quoteDraft)return;const key=el.dataset.lineField;if(key&&key!=='productId'){const index=Number(el.closest('[data-line]').dataset.line);quoteDraft.items[index][key]=['qty','unit','set','cost'].includes(key)?Number(el.value):el.value;}if(key||['freight','discount'].includes(el.name))updateQuoteTotals();});
     document.addEventListener('change',event=>{const el=event.target;if(el.id==='statusFilter'){filter=el.value;refreshResults();return;}if(el.closest('#inquiryForm')&&el.name==='customerId'){$('#inquiryCustomerFields').innerHTML=customerFields(customerById(el.value)||{});return;}if(!el.closest('#quoteForm')||!quoteDraft)return;const f=$('#quoteForm');if(el.name==='customerId'){quoteDraft.customerId=el.value;quoteDraft.inquiryId='';populateInquiryChoices();}if(el.name==='inquiryId'){quoteDraft.inquiryId=el.value;const i=inquiryById(el.value);if(i)f.elements.vehicle.value=vehicle(i);}if(el.name==='currency'){if(quoteDraft.items.length&&!confirm('Changing currency clears items and resets freight and discount. Continue?')){el.value=quoteDraft.currency;return;}quoteDraft.currency=el.value;quoteDraft.items=[];f.elements.freight.value=0;f.elements.discount.value=0;renderQuoteLines();updateQuoteTotals();}if(el.dataset.lineField==='productId'){const index=Number(el.closest('[data-line]').dataset.line),p=db.products.find(p=>p.id===el.value);if(!p||p.currency!==quoteDraft.currency)return;quoteDraft.items[index]=itemFromProduct(p,quoteDraft.items[index].qty);renderQuoteLines();updateQuoteTotals();}if(el.name==='status'&&['Sent','Awaiting approval'].includes(el.value))toast('Demo status only. No email or message will be sent.');});
@@ -239,7 +301,7 @@
       if(f.id==='inquiryForm'){
         const id=f.dataset.id;let customerId=String(d.get('customerId')||'');const {values,duplicate}=readCustomer(f,customerId);if(!values.name||!String(d.get('description')||'').trim())return toast('Customer name and description are required.');if(values.phone&&!values.phoneCountry)return toast('Choose a phone country / dialing code.');if(duplicate&&customerId)return toast('This email belongs to another customer. Select the matching record.');
         if(!customerId&&duplicate){customerId=duplicate.id;if(duplicate.archived)return toast('This email belongs to an archived customer. Restore the customer first.');toast('Existing customer reused by email.');}else if(customerId)Object.assign(customerById(customerId),values);else{customerId=uid('customer');db.customers.unshift({id:customerId,...values,archived:false});}
-        const old=inquiryById(id),record={id:id||uid('inquiry'),number:old?.number||nextNumber('inquiry'),customerId,createdAt:old?.createdAt||localDate(),updatedAt:now()};['make','model','year','trim','description','desired','diameter','width','bolt','offset','finish','notes'].forEach(k=>record[k]=String(d.get(k)||'').trim());record.quantity=d.get('quantity')?Number(d.get('quantity')):'';record.status=d.get('status')==='auto'?(missing(record).length?'Missing information':'New'):d.get('status');if(old)Object.assign(old,record);else db.inquiries.unshift(record);save();render();inquiryView(record.id);toast('Inquiry saved.');return;
+        const old=inquiryById(id),record={id:id||uid('inquiry'),number:old?.number||nextNumber('inquiry'),customerId,createdAt:old?.createdAt||localDate(),updatedAt:now()};['make','model','year','trim','description','desired','diameter','width','bolt','offset','finish','notes'].forEach(k=>record[k]=String(d.get(k)||'').trim());record.quantity=d.get('quantity')?Number(d.get('quantity')):'';record.status=d.get('status')==='auto'?(missing(record).length?'Missing information':'New'):d.get('status');record.aiSuggestedReply=$('#aiSuggestedReply')?.value.trim()||old?.aiSuggestedReply||'';if(old)Object.assign(old,record);else db.inquiries.unshift(record);save();render();inquiryView(record.id);toast('Inquiry saved.');return;
       }
       if(f.id==='quoteForm'){
         updateQuoteTotals();if(!f.reportValidity())return;if(!quoteDraft.items.length)return toast('Add at least one quote item.');const q=quoteDraft;if(q.items.some(i=>!Number.isInteger(i.qty)||i.qty<1||i.qty>1000||['unit','set','cost'].some(k=>!Number.isFinite(i[k])||i[k]<0||i[k]>100000000)))return toast('Check item quantities and prices.');const t=totals(q);if(q.discount>t.subtotal||q.freight<0||q.discount<0)return toast('Check freight and discount amounts.');const status=String(d.get('status')),validity=String(d.get('validity'));if(validity<localDate()&&!['Approved','Declined','Expired'].includes(status))return toast('Choose a current validity date, or use Expired status.');const customerId=String(d.get('customerId')),c=customerById(customerId);if(!c)return toast('Select a customer.');const linked=inquiryById(String(d.get('inquiryId')));if(linked&&linked.customerId!==customerId)return toast('The linked inquiry must belong to this customer.');const record={...q,id:q.id||uid('quote'),number:q.number||nextNumber('quote'),customerId,inquiryId:linked?.id||'',vehicle:String(d.get('vehicle')||'').trim(),validity,status,notes:String(d.get('notes')||'').trim(),createdAt:q.createdAt||localDate(),updatedAt:now(),customerSnapshot:{name:c.name,email:c.email,city:c.city,country:c.country}};const old=quoteById(record.id);if(old)Object.assign(old,record);else db.quotes.unshift(record);quoteDraft=null;save();render();quoteView(record.id);toast(['Sent','Awaiting approval'].includes(status)?'Quote saved with simulated status. No message was sent.':'Quote saved.');return;
