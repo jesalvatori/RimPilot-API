@@ -350,6 +350,7 @@ button.primary:hover{background:white}
 <h3>Selected inquiry</h3>
 <p class="muted" id="selectedInquiryActionLabel"></p>
 <div class="buttons">
+<button type="button" class="primary" onclick="startQuoteForCurrent()">Create quote</button>
 <button type="button" id="completeInquiryButton" onclick="toggleInquiryCompletion()">Mark completed</button>
 <button type="button" class="danger-button" onclick="deleteSelectedInquiry()">Delete inquiry</button>
 </div>
@@ -548,6 +549,21 @@ function selectedQuoteLead(q){
  return leadList.find(x=>x.id===q.leadId);
 }
 function quoteErr(message){el('quotesFeedback').textContent=message}
+async function startQuoteForCurrent(){
+ if(!current){el('feedback').textContent='Choose an inquiry first.';return}
+ if(current.completedAt){el('feedback').textContent='Reopen this inquiry before creating a quote.';return}
+ switchWorkspace('quotes');
+ await refreshQuotes();
+ el('quoteLead').value=String(current.id);
+ const chosen=wheelCatalog.filter(w=>getSelectedWheelIds().includes(w.id));
+ if(chosen.length===1){el('quoteDesign').value=chosen[0].name}
+ else{el('quoteDesign').value=current.wheelModel||''}
+ el('quoteAmount').value=current.draftPrice??'';
+ el('quoteCurrency').value=current.draftCurrency||'USD';
+ el('quoteNotes').value=current.internalNote||'';
+ el('createQuotePanel').scrollIntoView({behavior:'smooth',block:'start'});
+ quoteErr('Review the selected wheel design, confirmed specifications and approved total before creating a draft.');
+}
 async function refreshQuotes(){
  try{
   salesQuotes=await api('/api/quotes');
