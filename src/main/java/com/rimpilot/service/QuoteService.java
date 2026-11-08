@@ -40,6 +40,8 @@ public class QuoteService {
             lead.getVehicleYear()==null?null:String.valueOf(lead.getVehicleYear()))
             .filter(x->x!=null&&!x.isBlank()).toList()));
         quote.setWheelDescription(input.wheelDescription().trim());
+        quote.setWheelProductUrl(input.wheelProductUrl());
+        quote.setWheelImageUrl(input.wheelImageUrl());
         quote.setAmount(input.amount());
         quote.setCurrency(input.currency());
         quote.setNotes(input.notes());
@@ -56,6 +58,8 @@ public class QuoteService {
             throw new ResponseStatusException(HttpStatus.CONFLICT,"Closed quote cannot be revised");
         quote.setVersionNumber(quote.getVersionNumber()+1);
         quote.setWheelDescription(input.wheelDescription().trim());
+        quote.setWheelProductUrl(input.wheelProductUrl());
+        quote.setWheelImageUrl(input.wheelImageUrl());
         quote.setAmount(input.amount());
         quote.setCurrency(input.currency());
         quote.setNotes(input.notes());
@@ -94,6 +98,8 @@ public class QuoteService {
         revision.setQuoteId(quote.getId());
         revision.setVersionNumber(quote.getVersionNumber());
         revision.setWheelDescription(quote.getWheelDescription());
+        revision.setWheelProductUrl(quote.getWheelProductUrl());
+        revision.setWheelImageUrl(quote.getWheelImageUrl());
         revision.setAmount(quote.getAmount());
         revision.setCurrency(quote.getCurrency());
         revision.setNotes(quote.getNotes());
