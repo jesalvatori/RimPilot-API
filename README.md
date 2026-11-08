@@ -29,7 +29,32 @@ A IA transforma texto livre em campos estruturados. O Java valida e persiste. O 
 
 ## Demonstração do portfólio
 
-A branch `feature/portfolio-demo-mvp` contém uma interface web leve, servida pelo próprio Spring Boot:
+A branch `feature/quotes-workspace` oferece duas interfaces, com dados separados:
+
+| Interface | Endereço local | Persistência |
+| --- | --- | --- |
+| Novo workspace responsivo | `http://localhost:8080/` | Dados fictícios em `localStorage`, sem chamadas à API |
+| Workspace integrado existente | `http://localhost:8080/demo.html` | Endpoints Java e PostgreSQL, conforme os módulos disponíveis |
+
+O novo workspace contém **Overview, Inquiries, Quotes, Customers e Catalog**, tema claro/escuro, cadastro de solicitações incompletas, histórico por cliente, moedas USD/EUR/BRL e cálculo por conjunto de quatro mais unidades restantes. Orçamentos mantêm snapshots de preços e dados do cliente. A impressão inclui somente informações comerciais; custos e margem ficam na visualização interna.
+
+É possível abrir `src/main/resources/static/index.html` diretamente no navegador ou servir apenas os arquivos estáticos, sem iniciar Java/PostgreSQL:
+
+```bash
+python3 -m http.server 8081 --directory src/main/resources/static
+```
+
+Acesse `http://localhost:8081/`. Tailwind e Lucide são carregados por CDN e precisam de acesso à internet. A persistência depende de armazenamento disponível no navegador; nesse caso, prefira execução por HTTP para uma origem consistente. Não há sincronização dos dados demonstrativos com a API. A análise de mensagem e o envio são explicitamente simulados; a aprovação é registrada manualmente pelo vendedor.
+
+Verificação da lógica da interface, sem dependências adicionais (Node.js 18+):
+
+```bash
+node scripts/test-workspace.cjs
+```
+
+Os 11 checks cobrem precificação por unidade/conjunto, validade, cadastro incompleto, reutilização de cliente por e-mail, vínculo do orçamento, snapshots, decisão manual, desconto, escape de HTML, arquivamento e persistência. Usam um adaptador mínimo de DOM e não validam layout, foco ou impressão em navegador real. A tentativa de validação visual neste ambiente foi bloqueada na inicialização do Chromium; verificar desktop, celular, teclado e PDF no navegador local antes de integrar à versão principal.
+
+No workspace integrado existente:
 
 **http://localhost:8080/demo.html**
 
@@ -117,3 +142,4 @@ Java 21, Spring Boot, Spring Data JPA, PostgreSQL, Flyway, Maven, JUnit/Mockito,
 ## Licença
 
 Ainda não definida. Sem uma licença expressa, o código não é automaticamente liberado para reutilização por terceiros.
+

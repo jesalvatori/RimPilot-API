@@ -3,6 +3,7 @@ package com.rimpilot.service;
 import com.rimpilot.dto.*;
 import com.rimpilot.model.SalesLead;
 import com.rimpilot.repository.SalesLeadRepository;
+import com.rimpilot.repository.SalesQuoteRepository;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -12,7 +13,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 class SalesLeadServiceTest {
     private final SalesLeadRepository repository = mock(SalesLeadRepository.class);
-    private final SalesLeadService service = new SalesLeadService(repository,new IntakeAnalysisService());
+    private final SalesQuoteRepository quoteRepository = mock(SalesQuoteRepository.class);
+    private final SalesLeadService service = new SalesLeadService(repository,new IntakeAnalysisService(),quoteRepository);
 
     @Test
     void savesMissingInfoWithoutInventingPrices() {
@@ -70,6 +72,15 @@ class SalesLeadServiceTest {
         when(repository.findById(9L)).thenReturn(Optional.of(lead));
         service.delete(9L);
         verify(repository).delete(lead);
+    }
+
+    @Test
+    void cannotDeleteInquiryWithQuotes() {
+        SalesLead lead=new SalesLead();
+        when(repository.findById(15L)).thenReturn(Optional.of(lead));
+        when(quoteRepository.existsByLeadId(15L)).thenReturn(true);
+        assertThrows(ResponseStatusException.class,()->service.delete(15L));
+        verify(repository,never()).delete(any(SalesLead.class));
     }
 
     @Test

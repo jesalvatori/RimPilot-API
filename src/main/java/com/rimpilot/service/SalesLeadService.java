@@ -3,6 +3,7 @@ package com.rimpilot.service;
 import com.rimpilot.dto.*;
 import com.rimpilot.model.SalesLead;
 import com.rimpilot.repository.SalesLeadRepository;
+import com.rimpilot.repository.SalesQuoteRepository;
 import java.util.List;
 import java.time.LocalDateTime;
 import java.util.Set;
@@ -17,11 +18,13 @@ public class SalesLeadService {
     private static final Set<String> STATUSES = Set.of(
         "NEEDS_INFORMATION","CATALOG_REVIEW","DRAFT","SENT","ACCEPTED","REJECTED");
     private final SalesLeadRepository repository;
+    private final SalesQuoteRepository quotes;
     private final IntakeAnalysisService intakeService;
 
-    public SalesLeadService(SalesLeadRepository repository, IntakeAnalysisService intakeService) {
+    public SalesLeadService(SalesLeadRepository repository, IntakeAnalysisService intakeService, SalesQuoteRepository quotes) {
         this.repository = repository;
         this.intakeService = intakeService;
+        this.quotes = quotes;
     }
 
     @Transactional
@@ -87,6 +90,9 @@ public class SalesLeadService {
     @Transactional
     public void delete(long id) {
         SalesLead lead = find(id);
+        if (quotes.existsByLeadId(id)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,"This inquiry has linked quotes. Keep it for the quotation history.");
+        }
         repository.delete(lead);
     }
 
