@@ -20,7 +20,14 @@
     @media(max-width:767px){#sidebar{transform:translateX(-100%);transition:transform .2s}#sidebar.open{transform:translateX(0)}#app{margin-left:0}#main{padding:24px 18px}#topbar{padding:0 18px}#openMenu,#closeMenu{display:inline-flex}.data-table thead{display:none}.data-table,.data-table tbody,.data-table tr,.data-table td{display:block;width:100%}.data-table tr{border-top:1px solid var(--border);padding:14px 16px}.data-table td{border:0;padding:6px 0;display:flex;align-items:flex-start;justify-content:space-between;gap:14px;text-align:right;overflow-wrap:anywhere}.data-table td::before{content:attr(data-label);font-size:11px;color:var(--muted);text-align:left;flex-shrink:0;padding-top:2px}.data-table td .actions{justify-content:flex-end}.form-grid{grid-template-columns:1fr}.dialog-header,.dialog-body{padding:18px}.form-actions{flex-wrap:wrap}#toasts{left:16px;right:16px}.quote-sheet{padding:16px!important}}
     @media print{@page{margin:18mm}body{background:white!important;color:#172033!important}body>*:not(#printArea){display:none!important}#printArea{display:block!important;color:#172033;font:13px system-ui,sans-serif}#printArea table{width:100%;border-collapse:collapse;margin:24px 0}#printArea th,#printArea td{padding:12px 8px;border-bottom:1px solid #ddd;text-align:left}#printArea th{font-size:11px;color:#64748b}#printArea .muted{color:#64748b}#printArea tr{break-inside:avoid}#printArea .quote-head{display:flex;justify-content:space-between}#printArea .quote-client{display:flex;justify-content:space-between;margin:25px 0}#printArea .totals{max-width:340px;margin:24px 0 0 auto}}
     @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
-  </style>
+  
+    .customer-suggestions{position:relative;margin-top:8px;z-index:3;background:var(--surface);border:1px solid var(--border);border-radius:10px;box-shadow:0 8px 25px rgba(15,23,42,.09);overflow:hidden}
+    .customer-suggestions[hidden]{display:none}
+    .customer-suggestion{display:block;width:100%;text-align:left;padding:12px 13px;border:0;background:var(--surface);color:var(--text);font-size:13px}
+    .customer-suggestion:hover,.customer-suggestion:focus-visible{background:var(--blue-soft)}
+    .inquiry-specs summary{list-style:auto}
+    .inquiry-specs[open] summary{margin-bottom:14px}
+</style>
 </head>
 <body>
   <a href="#main" class="sr-only focus:not-sr-only fixed top-3 left-3 z-50 btn">Skip to content</a>
@@ -168,12 +175,76 @@
       <h3 class="section-title mt-7 mb-3">Quotes · ${qs.length}</h3>${qs.map(q=>`<button class="surface w-full text-left p-4 mb-2 flex items-center justify-between gap-3" data-action="view-quote" data-id="${E(q.id)}"><div><div class="text-sm font-semibold">${E(q.number)}</div><div class="text-xs muted mt-1">${money(totals(q).total,q.currency)} · ${q.currency}</div></div>${badge(quoteStatus(q))}</button>`).join('')||'<p class="text-sm muted">No quotes yet.</p>'}`,true);}
     function inquiryEditor(id='',preCustomer=''){
       const i=inquiryById(id)||{},cid=i.customerId||preCustomer,c=customerById(cid)||{};
-      const choices='<option value="">Create a new customer</option>'+db.customers.filter(c=>!c.archived||c.id===cid).map(c=>`<option value="${E(c.id)}" ${c.id===cid?'selected':''}>${E(c.name)}${c.archived?' (archived)':''}</option>`).join('');
       openModal(id?'Edit inquiry':'New inquiry',`<form id="inquiryForm" data-id="${E(id)}">
-        <section class="form-section"><h3 class="section-title mb-4">01 · Customer</h3><div class="mb-4">${selectField('Customer record','customerId',choices)}</div><div id="inquiryCustomerFields">${customerFields(c)}</div></section>
-        <section class="form-section"><h3 class="section-title mb-4">02 · Vehicle</h3><div class="form-grid">${input('Make','make',i.make)}${input('Model','model',i.model)}${input('Year','year',i.year,'number','min="1900" max="2100" step="1"')}${input('Trim / version','trim',i.trim)}</div></section>
-        <section class="form-section"><div class="flex flex-wrap justify-between items-center gap-3 mb-4"><h3 class="section-title">03 · Request</h3>${action('Analyze message with AI','analyze-message','','sparkles')}</div><div class="mb-4">${textArea('Original message / request description *','description',i.description,'required maxlength="5000" placeholder="Paste the customer’s message…"')}</div><p class="text-xs muted mb-4">Uses OpenAI through the RimPilot Java server. The suggested details require seller review and never confirm fitment or pricing.</p><div id="aiAnalysisPanel" class="notice mb-4" ${i.aiSuggestedReply?"":"hidden"}><div id="aiAnalysisMessage" role="status" aria-live="polite"></div><label class="label mt-3" for="aiSuggestedReply">Suggested English reply (review before sending)</label><textarea id="aiSuggestedReply" class="field" rows="4" placeholder="AI response will appear here">${E(i.aiSuggestedReply||'')}</textarea><button type="button" class="btn mt-2" data-action="copy-ai-reply">Copy suggested reply</button><p class="text-xs mt-2">Nothing is sent to the customer automatically. Unconfirmed fields remain blank.</p></div><div class="form-grid mb-4">${input('Preferred wheel model','desired',i.desired)}${input('Quantity of wheels','quantity',i.quantity??'','number','min="1" max="1000" step="1"')}${input('Diameter (inches)','diameter',i.diameter)}${input('Width (inches)','width',i.width)}${input('Bolt pattern','bolt',i.bolt)}${input('Offset','offset',i.offset)}${input('Finish','finish',i.finish)}${selectField('Inquiry status','status','<option value="auto">Automatic: new or missing information</option>'+options(IS,i.status))}</div>${textArea('Internal notes','notes',i.notes)}</section>
-        <div class="notice">Only the customer’s name and request description are required. Incomplete requests can be saved.</div><div class="form-actions">${action('Cancel','close-modal')}<button type="submit" class="btn btn-primary">Save inquiry</button></div></form>`);
+        <section class="form-section"><h3 class="section-title mb-2">01 · Customer</h3>
+          <p class="text-xs muted mb-4">Enter the customer's name or email. Existing contacts are suggested automatically.</p>
+          <input type="hidden" name="customerId" value="${E(cid||'')}">
+          <div class="relative" id="inquiryCustomerFields">
+            ${customerFields(c)}
+            <div id="inquiryCustomerSuggestions" class="customer-suggestions" role="listbox" aria-label="Matching existing customers" hidden></div>
+            <p id="inquiryCustomerMatch" class="text-xs muted mt-2" role="status" aria-live="polite">${cid?'Existing customer selected.':'New customer — matching contacts will appear as you type.'}</p>
+          </div>
+        </section>
+        <section class="form-section"><div class="flex flex-wrap justify-between items-center gap-3 mb-3"><h3 class="section-title">02 · Customer message</h3></div>
+          <p class="text-xs muted mb-3">Paste the inquiry and let AI extract vehicle and wheel requirements. You only need to review its findings.</p>
+          ${textArea('Original customer message *','description',i.description,'required maxlength="5000" placeholder="Paste the customer’s message…"')}
+          <div class="mt-3 flex flex-wrap items-center gap-3">${action('Analyze message with AI','analyze-message','','sparkles')}<span class="text-xs muted">Uses the server-side OpenAI connection</span></div>
+          <div id="aiAnalysisPanel" class="notice mt-4" ${i.aiSuggestedReply?"":"hidden"}>
+            <div id="aiAnalysisMessage" role="status" aria-live="polite">${i.aiSuggestedReply?'Previous AI suggestion — review before sending.':''}</div>
+            <label class="label mt-3" for="aiSuggestedReply">Suggested English reply (review before sending)</label>
+            <textarea id="aiSuggestedReply" class="field" rows="4" placeholder="AI response will appear here">${E(i.aiSuggestedReply||'')}</textarea>
+            <button type="button" class="btn mt-2" data-action="copy-ai-reply">Copy suggested reply</button>
+            <p class="text-xs mt-2">Nothing is sent automatically. AI output requires seller review.</p>
+          </div>
+        </section>
+        <section class="form-section">
+          <details id="inquirySpecs" ${id?'open':''} class="inquiry-specs">
+            <summary class="section-title cursor-pointer">03 · Review vehicle & wheel specifications <span class="muted normal-case text-xs font-normal ml-2">Editable · optional</span></summary>
+            <p class="text-xs muted my-3">Details extracted by AI will appear here. Unknown values remain blank. Verify technical fitment with the supplier.</p>
+            <div class="form-grid mb-4">${input('Make','make',i.make)}${input('Model','model',i.model)}${input('Year','year',i.year,'number','min="1900" max="2100" step="1"')}${input('Trim / version','trim',i.trim)}
+            ${input('Preferred wheel model','desired',i.desired)}${input('Quantity of wheels','quantity',i.quantity??'','number','min="1" max="1000" step="1"')}
+            ${input('Diameter (inches)','diameter',i.diameter)}${input('Width (inches)','width',i.width)}
+            ${input('Bolt pattern','bolt',i.bolt)}${input('Offset','offset',i.offset)}${input('Finish','finish',i.finish)}</div>
+            ${selectField('Inquiry status','status','<option value="auto">Automatic: new or missing information</option>'+options(IS,i.status))}
+            <div class="mt-4">${textArea('Internal notes','notes',i.notes)}</div>
+          </details>
+        </section>
+        <div class="notice">Only the customer’s name and message are required. Review AI suggestions before saving. Incomplete requests can remain open.</div>
+        <div class="form-actions">${action('Cancel','close-modal')}<button type="submit" class="btn btn-primary">Save inquiry</button></div>
+      </form>`);
+      updateInquiryCustomerSuggestions();
+    }
+    function updateInquiryCustomerSuggestions(){
+      const form=$('#inquiryForm'),box=$('#inquiryCustomerSuggestions');
+      if(!form||!box)return;
+      const name=String(form.elements.name?.value||'').trim().toLowerCase();
+      const email=String(form.elements.email?.value||'').trim().toLowerCase();
+      const matches=db.customers.filter(c=>!c.archived&&(
+        (name.length>=2&&c.name.toLowerCase().includes(name))||
+        (email.length>=3&&c.email?.toLowerCase().includes(email))
+      )).slice(0,6);
+      box.replaceChildren();
+      const selected=form.elements.customerId.value;
+      for(const c of matches){
+        const button=document.createElement('button');button.type='button';
+        button.className='customer-suggestion';button.setAttribute('role','option');
+        button.setAttribute('aria-selected',String(selected===c.id));
+        button.textContent=c.name+' · '+(c.email||'No email')+(c.city?' · '+c.city:'');
+        button.addEventListener('click',()=>selectInquiryCustomer(c.id));
+        box.append(button);
+      }
+      box.hidden=!matches.length;
+      const info=$('#inquiryCustomerMatch');
+      if(info)info.textContent=selected?'Existing customer linked: '+(customerById(selected)?.name||''):'New customer — select a suggested match to avoid duplicates.';
+    }
+    function selectInquiryCustomer(id){
+      const form=$('#inquiryForm'),c=customerById(id);if(!form||!c)return;
+      form.elements.customerId.value=c.id;
+      for(const k of ['name','email','phone','phoneCountry','country','city']){
+        if(form.elements[k])form.elements[k].value=c[k]||'';
+      }
+      const box=$('#inquiryCustomerSuggestions');if(box)box.hidden=true;
+      const label=$('#inquiryCustomerMatch');if(label)label.textContent='Linked to existing customer: '+c.name;
     }
     async function analyzeInquiryMessage(){
       const form=$('#inquiryForm');
@@ -222,6 +293,7 @@
           '. Missing essential details: '+(details||'none')+
           (different.length?'. Check differing existing values: '+different.join(', '):'')+
           '. Review all fields before saving.';
+        $('#inquirySpecs').open=true;
         $('#aiSuggestedReply').value=result.suggestedReply||'';
         form.dataset.aiReviewed='pending';
         toast('AI analysis ready. Review the extracted fields and reply.');
@@ -293,8 +365,14 @@
         return;
       }
     });
-    document.addEventListener('input',event=>{const el=event.target;if(el.id==='searchInput'){search=el.value;refreshResults();return;}if(!el.closest('#quoteForm')||!quoteDraft)return;const key=el.dataset.lineField;if(key&&key!=='productId'){const index=Number(el.closest('[data-line]').dataset.line);quoteDraft.items[index][key]=['qty','unit','set','cost'].includes(key)?Number(el.value):el.value;}if(key||['freight','discount'].includes(el.name))updateQuoteTotals();});
-    document.addEventListener('change',event=>{const el=event.target;if(el.id==='statusFilter'){filter=el.value;refreshResults();return;}if(el.closest('#inquiryForm')&&el.name==='customerId'){$('#inquiryCustomerFields').innerHTML=customerFields(customerById(el.value)||{});return;}if(!el.closest('#quoteForm')||!quoteDraft)return;const f=$('#quoteForm');if(el.name==='customerId'){quoteDraft.customerId=el.value;quoteDraft.inquiryId='';populateInquiryChoices();}if(el.name==='inquiryId'){quoteDraft.inquiryId=el.value;const i=inquiryById(el.value);if(i)f.elements.vehicle.value=vehicle(i);}if(el.name==='currency'){if(quoteDraft.items.length&&!confirm('Changing currency clears items and resets freight and discount. Continue?')){el.value=quoteDraft.currency;return;}quoteDraft.currency=el.value;quoteDraft.items=[];f.elements.freight.value=0;f.elements.discount.value=0;renderQuoteLines();updateQuoteTotals();}if(el.dataset.lineField==='productId'){const index=Number(el.closest('[data-line]').dataset.line),p=db.products.find(p=>p.id===el.value);if(!p||p.currency!==quoteDraft.currency)return;quoteDraft.items[index]=itemFromProduct(p,quoteDraft.items[index].qty);renderQuoteLines();updateQuoteTotals();}if(el.name==='status'&&['Sent','Awaiting approval'].includes(el.value))toast('Demo status only. No email or message will be sent.');});
+    document.addEventListener('input',event=>{const el=event.target;
+      if(el.closest('#inquiryForm')&&['name','email'].includes(el.name)){
+        const form=$('#inquiryForm'),linked=customerById(form.elements.customerId.value);
+        if(linked&&(!form.dataset.id)&&(form.elements.name.value.trim()!==linked.name||form.elements.email.value.trim().toLowerCase()!==(linked.email||'').toLowerCase()))form.elements.customerId.value='';
+        updateInquiryCustomerSuggestions();
+      }
+      if(el.id==='searchInput'){search=el.value;refreshResults();return;}if(!el.closest('#quoteForm')||!quoteDraft)return;const key=el.dataset.lineField;if(key&&key!=='productId'){const index=Number(el.closest('[data-line]').dataset.line);quoteDraft.items[index][key]=['qty','unit','set','cost'].includes(key)?Number(el.value):el.value;}if(key||['freight','discount'].includes(el.name))updateQuoteTotals();});
+    document.addEventListener('change',event=>{const el=event.target;if(el.id==='statusFilter'){filter=el.value;refreshResults();return;}if(!el.closest('#quoteForm')||!quoteDraft)return;const f=$('#quoteForm');if(el.name==='customerId'){quoteDraft.customerId=el.value;quoteDraft.inquiryId='';populateInquiryChoices();}if(el.name==='inquiryId'){quoteDraft.inquiryId=el.value;const i=inquiryById(el.value);if(i)f.elements.vehicle.value=vehicle(i);}if(el.name==='currency'){if(quoteDraft.items.length&&!confirm('Changing currency clears items and resets freight and discount. Continue?')){el.value=quoteDraft.currency;return;}quoteDraft.currency=el.value;quoteDraft.items=[];f.elements.freight.value=0;f.elements.discount.value=0;renderQuoteLines();updateQuoteTotals();}if(el.dataset.lineField==='productId'){const index=Number(el.closest('[data-line]').dataset.line),p=db.products.find(p=>p.id===el.value);if(!p||p.currency!==quoteDraft.currency)return;quoteDraft.items[index]=itemFromProduct(p,quoteDraft.items[index].qty);renderQuoteLines();updateQuoteTotals();}if(el.name==='status'&&['Sent','Awaiting approval'].includes(el.value))toast('Demo status only. No email or message will be sent.');});
     document.addEventListener('submit',event=>{
       const f=event.target;if(!['customerForm','inquiryForm','quoteForm','productForm'].includes(f.id))return;event.preventDefault();if(!f.reportValidity())return;const d=new FormData(f);
       if(f.id==='customerForm'){const id=f.dataset.id,{values,duplicate}=readCustomer(f,id);if(!values.name)return toast('Enter a customer name.');if(duplicate)return toast('A customer with this email already exists. Open that customer to edit it.');if(values.phone&&!values.phoneCountry)return toast('Choose a phone country / dialing code.');if(id)Object.assign(customerById(id),values);else db.customers.unshift({id:uid('customer'),...values,archived:false});save();closeModal();render();toast('Customer saved.');return;}
