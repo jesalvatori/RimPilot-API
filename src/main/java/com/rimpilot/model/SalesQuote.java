@@ -18,6 +18,8 @@ public class SalesQuote {
     private Integer versionNumber=1;
     @Column(nullable=false,length=250)
     private String wheelDescription;
+    @Column(length=1000) private String wheelProductUrl;
+    @Column(length=1000) private String wheelImageUrl;
     @Column(length=160)
     private String customerName;
     @Column(length=250)
@@ -42,6 +44,10 @@ public class SalesQuote {
     public void setStatus(String v){status=v;}
     public Integer getVersionNumber(){return versionNumber;}
     public void setVersionNumber(Integer v){versionNumber=v;}
+    public String getWheelProductUrl(){return wheelProductUrl;}
+    public void setWheelProductUrl(String v){wheelProductUrl=v;}
+    public String getWheelImageUrl(){return wheelImageUrl;}
+    public void setWheelImageUrl(String v){wheelImageUrl=v;}
     public String getWheelDescription(){return wheelDescription;}
     public void setWheelDescription(String v){wheelDescription=v;}
     public String getCustomerName(){return customerName;}
