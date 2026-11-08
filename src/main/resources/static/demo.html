@@ -457,6 +457,8 @@ button.primary:hover{background:white}
      <div><label for="quoteRevisionAmount">Revised total</label><input id="quoteRevisionAmount" type="number" min="0" step=".01"></div>
      <div><label for="quoteRevisionCurrency">Currency</label><select id="quoteRevisionCurrency"><option>USD</option><option>EUR</option><option>BRL</option></select></div>
     </div>
+    <label for="quoteRevisionProductUrl">Public wheel product URL (optional)</label><input id="quoteRevisionProductUrl" type="url" maxlength="1000" placeholder="https://...">
+    <label for="quoteRevisionImageUrl">Wheel image URL (optional)</label><input id="quoteRevisionImageUrl" type="url" maxlength="1000" placeholder="https://...">
     <label for="quoteRevisionValidity">Valid until (optional)</label><input id="quoteRevisionValidity" type="date">
     <label for="quoteRevisionNotes">Revision notes</label><textarea id="quoteRevisionNotes" maxlength="2000" rows="3"></textarea>
     <div class="buttons"><button onclick="saveQuoteRevision()">Save new version</button></div>
@@ -474,6 +476,10 @@ button.primary:hover{background:white}
   <div><label for="quoteAmount">Seller-approved total</label><input id="quoteAmount" type="number" min="0" step=".01" placeholder="e.g. 4500.00"></div>
   <div><label for="quoteCurrency">Currency</label><select id="quoteCurrency"><option>USD</option><option>EUR</option><option>BRL</option></select></div>
   <div><label for="quoteValidity">Valid until (optional)</label><input id="quoteValidity" type="date"></div>
+ </div>
+ <div class="formcols">
+ <div><label for="quoteProductUrl">Public wheel product URL (optional)</label><input id="quoteProductUrl" type="url" maxlength="1000" placeholder="https://your-store.com/products/..."></div>
+ <div><label for="quoteImageUrl">Wheel image URL (optional)</label><input id="quoteImageUrl" type="url" maxlength="1000" placeholder="https://your-store.com/.../wheel.jpg"></div>
  </div>
  <label for="quoteNotes">Confirmed terms / internal details</label><textarea id="quoteNotes" maxlength="2000" rows="3" placeholder="Supplier confirmation, delivery and payment terms..."></textarea>
  <div class="buttons"><button type="button" class="primary" onclick="createSalesQuote()">Create draft quote</button></div>
@@ -559,6 +565,8 @@ async function startQuoteForCurrent(){
  if(chosen.length===1){el('quoteDesign').value=chosen[0].name}
  else{el('quoteDesign').value=current.wheelModel||''}
  el('quoteAmount').value=current.draftPrice??'';
+ el('quoteProductUrl').value=chosen.length===1?chosen[0].url:'';
+ el('quoteImageUrl').value=chosen.length===1?(chosen[0].image||''):'';
  el('quoteCurrency').value=current.draftCurrency||'USD';
  el('quoteNotes').value=current.internalNote||'';
  el('createQuotePanel').scrollIntoView({behavior:'smooth',block:'start'});
@@ -621,7 +629,7 @@ function fillQuoteMeta(q){
  ['Created',q.createdAt?new Date(q.createdAt).toLocaleDateString('en-US'):'—'],
  ['Sent',q.sentAt?new Date(q.sentAt).toLocaleDateString('en-US'):'Not recorded'],
  ['Valid until',q.validUntil||'Not set'],
- ['Notes',q.notes||'No notes']
+ ['Notes',q.notes||'No notes'],['Wheel product',q.wheelProductUrl||'Not linked']
  ];
  for(const [label,value] of fields){
   const item=document.createElement('div'),name=document.createElement('small'),detail=document.createElement('strong');
@@ -637,6 +645,8 @@ async function selectSalesQuote(id){
  el('quoteSelectedStatus').className='lead-status '+quoteTone(q.status);
  el('quoteStatus').value=q.status;
  el('quoteRevisionDescription').value=q.wheelDescription;
+ el('quoteRevisionProductUrl').value=q.wheelProductUrl||'';
+ el('quoteRevisionImageUrl').value=q.wheelImageUrl||'';
  el('quoteRevisionAmount').value=q.amount;
  el('quoteRevisionCurrency').value=q.currency;
  el('quoteRevisionValidity').value=q.validUntil||'';
@@ -660,9 +670,12 @@ function quotePayload(revision=false){
  const amount=Number(amountText);
  if(!description || amountText==='' || !Number.isFinite(amount)||amount<0)throw new Error('Enter a wheel design and a valid approved total.');
  const currency=el(revision?'quoteRevisionCurrency':'quoteCurrency').value;
+ const wheelProductUrl=el(revision?'quoteRevisionProductUrl':'quoteProductUrl').value.trim()||null;
+ const wheelImageUrl=el(revision?'quoteRevisionImageUrl':'quoteImageUrl').value.trim()||null;
+ for(const candidate of [wheelProductUrl,wheelImageUrl])if(candidate && !/^https:\/\//i.test(candidate))throw new Error('Wheel links must use HTTPS.');
  const notes=el(revision?'quoteRevisionNotes':'quoteNotes').value.trim()||null;
  const validUntil=el(revision?'quoteRevisionValidity':'quoteValidity').value||null;
- return {wheelDescription:description,amount,currency,notes,validUntil};
+ return {wheelDescription:description,wheelProductUrl,wheelImageUrl,amount,currency,notes,validUntil};
 }
 async function createSalesQuote(){
  const leadId=Number(el('quoteLead').value);
@@ -713,7 +726,9 @@ function printSelectedQuote(){
  for(const [key,value] of lines){const row=t.insertRow();row.insertCell().textContent=key;row.insertCell().textContent=value}
  el('printQuoteTotal').textContent='Total: '+quoteCurrency(q.amount,q.currency);
  el('printQuoteTerms').textContent='Seller notes / confirmed terms:\n'+(q.notes||'Confirm terms with seller before sending.');
- const photo=el('printWheelImage');photo.hidden=true;photo.removeAttribute('src');
+ const photo=el('printWheelImage');photo.hidden=!q.wheelImageUrl;
+ if(q.wheelImageUrl){photo.src=q.wheelImageUrl;photo.alt='Selected wheel design reference';}
+ else photo.removeAttribute('src');
  window.print();
 }
 
