@@ -17,7 +17,7 @@ class QuoteServiceTest {
     @Test void quoteNeedsCompleteInquiry(){
         SalesLead lead=new SalesLead();lead.setIntakeStatus("NEEDS_INFORMATION");
         when(leads.findById(1L)).thenReturn(Optional.of(lead));
-        assertThrows(ResponseStatusException.class,()->service.create(new QuoteCreateRequest(1L,"20 inch custom wheels",new BigDecimal("4500"),"USD",null,null)));
+        assertThrows(ResponseStatusException.class,()->service.create(new QuoteCreateRequest(1L,"20 inch custom wheels",null,null,new BigDecimal("4500"),"USD",null,null)));
         verify(quotes,never()).save(any());
     }
     @Test void sentMustBeRecordedManually(){
@@ -32,7 +32,7 @@ class QuoteServiceTest {
         SalesQuote quote=new SalesQuote();quote.setStatus("SENT");quote.setVersionNumber(1);
         when(quotes.findById(3L)).thenReturn(Optional.of(quote));
         when(quotes.save(any())).thenAnswer(inv->inv.getArgument(0));
-        var revised=service.revise(3L,new QuoteRevisionRequest("Polished 20 inch",new BigDecimal("4800"),"USD",null,null));
+        var revised=service.revise(3L,new QuoteRevisionRequest("Polished 20 inch",null,null,new BigDecimal("4800"),"USD",null,null));
         assertEquals("DRAFT",revised.getStatus());
         assertEquals(2,revised.getVersionNumber());
         assertNull(revised.getSentAt());
