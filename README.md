@@ -1,145 +1,198 @@
 # RimPilot
 
-**AI-Powered Custom Wheel Sales Copilot** · Java 21 · Spring Boot · PostgreSQL · n8n · OpenAI API
+**AI-assisted custom wheel sales workspace**  
+Java 21 · Spring Boot 4 · PostgreSQL · Flyway · OpenAI API · JavaScript · Shopify CSV import
 
-> **Contexto real, dados fictícios.** Projeto criado para investigar uma necessidade de uma empresa de rodas personalizadas sediada nos Estados Unidos. A identidade comercial, clientes e planilhas confidenciais não são divulgados. Todos os exemplos de demonstração são fictícios ou anonimizados. O sistema é um **protótipo local em desenvolvimento**, não uma implantação comercial.
+> **Portfolio project — local prototype.** RimPilot explores a real sales-workflow problem in the custom automotive wheel industry. The demonstration uses fictional records and does not disclose a partner company's internal financials, customer database, or credentials. Imported storefront data is supplied separately by the developer and is **not committed to this repository**.
 
-## O problema
+## What problem does it solve?
 
-Solicitações chegam por mensagens e formulários, muitas vezes sem diâmetro, construção, acabamento ou quantidade. O vendedor precisa organizar as informações, conferir fornecedores e preparar uma cotação sem inventar preços ou condições técnicas. O RimPilot procura encurtar esse fluxo e manter a aprovação comercial nas mãos do vendedor.
+Customers ask about custom wheels by message, often without supplying the vehicle, diameter, finish, quantity or destination. The seller must clarify the request, compare designs, check commercial details and present a quote — frequently across disconnected tools.
 
-**Hipótese de valor:** menos trabalho manual de triagem e preparação de propostas. **Nenhuma economia de tempo foi medida ou alegada até agora.**
-
-## Como funciona
+**RimPilot's goal:** organize the journey from an incoming inquiry to a reviewed quotation and the customer's decision, keeping the seller responsible for technical compatibility, prices and communications.
 
 ```mermaid
-flowchart TD
- A[Mensagem fictícia] --> B[n8n: extração por modelo de IA ou entrada de teste]
- B --> C[API Java: validação]
- C --> D[Registro no PostgreSQL]
- D --> E{Informações suficientes?}
- E -- Não --> F[Revisão de perguntas ao cliente]
- E -- Sim --> G[Busca exata de configurações no catálogo]
- G --> H[Revisão de preço e viabilidade pelo vendedor]
- H --> I[Impressão de proposta de demonstração]
- I --> J[Atualização manual do status]
+flowchart LR
+    A[Customer message] --> B[Create inquiry]
+    B --> C[AI extracts known details]
+    C --> D[Seller reviews missing fields and reply]
+    D --> E[Browse imported wheel catalog]
+    E --> F[Select models for customer]
+    F --> G[Review quote and prices]
+    G --> H[Print / Save as PDF]
+    H --> I[Record decision manually]
 ```
 
-A IA transforma texto livre em campos estruturados. O Java valida e persiste. O n8n orquestra os caminhos. **A IA não escolhe preços nem aprova compatibilidade de rodas.**
+The diagram illustrates the **intended seller workflow**. The catalog selection, inquiry records and quote editing are currently separate operations; they are **not yet one automated end-to-end process**.
 
-## Demonstração do portfólio
+## Features in the current development branch
 
-A branch `feature/quotes-workspace` oferece duas interfaces, com dados separados:
-
-| Interface | Endereço local | Persistência |
+| Area | What's implemented | Important boundary |
 | --- | --- | --- |
-| Novo workspace responsivo | `http://localhost:8080/` | Dados fictícios em `localStorage`, sem chamadas à API |
-| Workspace integrado existente | `http://localhost:8080/demo.html` | Endpoints Java e PostgreSQL, conforme os módulos disponíveis |
+| **Overview** | Dashboard with inquiry and quote counts, recent inquiries and items requiring attention | Data comes from the local browser prototype |
+| **Inquiries** | Customer contact details, original message, status, missing fields, AI-generated reply draft; click a row to open details and edit | Inquiry records are saved in `localStorage`, **not yet PostgreSQL** |
+| **Real AI analysis** | `POST /api/ai/analyze` extracts vehicle and wheel requirements, flags missing details and suggests an English reply | OpenAI API key and credits required; no automatic messages or invented facts |
+| **Customers** | Contact records, country/dialing-code selection, customer matching by name/email during intake, linked history, archive/edit, clickable rows | Saved in browser `localStorage` |
+| **Quotes** | Drafts, status updates, unit/set-of-four logic, remaining individual wheels, validity, currency, discount, freight, internal cost/margin view, printable customer-facing layout | Quote rows open details; actual pricing/fitment requires seller confirmation; prototype quote records use `localStorage` |
+| **Catalog — sample** | Manual products, sample pricing, searchable cards and product detail/edit view | Illustrative localStorage data, separate from the imported catalog |
+| **Catalog — Shopify** | Import official **Shopify Products CSV**, consolidate rows by handle, store names/descriptions/images/variants/links and show real wheel photos | Imported metadata persists in PostgreSQL; **manual import, not live Shopify sync** |
+| **Multi-wheel selection** | Select up to **12 active imported products**, review/remove choices, preview a public-facing presentation and copy one link | A customer-accessible link requires deployment of the standalone public HTTPS selection page |
+| **Separate API workspace** | Legacy `demo.html` accesses various Java REST endpoints, persisted leads, matching configurations and reviewed quote operations | Older UI; not the same data store as the polished `index.html` |
 
-O novo workspace contém **Overview, Inquiries, Quotes, Customers e Catalog**, tema claro/escuro, cadastro de solicitações incompletas, histórico por cliente, moedas USD/EUR/BRL e cálculo por conjunto de quatro mais unidades restantes. Orçamentos mantêm snapshots de preços e dados do cliente. A impressão inclui somente informações comerciais; custos e margem ficam na visualização interna.
+**UI:** English-language responsive workspace with Overview, Inquiries, Quotes, Customers and Catalog, light/dark appearance, search and filters. Inquiries, Customers, Quotes and Catalog cards/rows can be opened by clicking them; edit controls are in their detail views.
 
-É possível abrir `src/main/resources/static/index.html` diretamente no navegador ou servir apenas os arquivos estáticos, sem iniciar Java/PostgreSQL:
+### Architecture and data ownership
 
-```bash
-python3 -m http.server 8081 --directory src/main/resources/static
-```
+There are **two different persistence layers** in this prototype. They must not be confused:
 
-Acesse `http://localhost:8081/`. Tailwind e Lucide são carregados por CDN e precisam de acesso à internet. A persistência depende de armazenamento disponível no navegador; nesse caso, prefira execução por HTTP para uma origem consistente. Não há sincronização dos dados demonstrativos com a API. A análise de mensagem e o envio são explicitamente simulados; a aprovação é registrada manualmente pelo vendedor.
-
-Verificação da lógica da interface, sem dependências adicionais (Node.js 18+):
-
-```bash
-node scripts/test-workspace.cjs
-```
-
-Os 11 checks cobrem precificação por unidade/conjunto, validade, cadastro incompleto, reutilização de cliente por e-mail, vínculo do orçamento, snapshots, decisão manual, desconto, escape de HTML, arquivamento e persistência. Usam um adaptador mínimo de DOM e não validam layout, foco ou impressão em navegador real. A tentativa de validação visual neste ambiente foi bloqueada na inicialização do Chromium; verificar desktop, celular, teclado e PDF no navegador local antes de integrar à versão principal.
-
-No workspace integrado existente:
-
-**http://localhost:8080/demo.html**
-
-Ela permite:
-
-- Registrar uma mensagem e os campos estruturados extraídos por IA, ou usar exemplos manuais.
-- Visualizar pedidos e informações faltantes.
-- Consultar configurações exatas cadastradas por diâmetro, construção e acabamento.
-- Revisar observações, informar preço fictício manualmente e registrar status.
-- Abrir **Print → Save as PDF** para exportar uma proposta ilustrativa, sem custos internos.
-
-O botão de impressão usa o navegador. **Ainda não há gerador de PDFs comerciais no servidor**, nem interface React. A interface atual usa HTML, CSS e JavaScript para acelerar a demonstração.
-
-### Orquestração n8n
-
-| Arquivo | Função |
+| Component | Data source |
 | --- | --- |
-| `automation/rimpilot-demo-mock.json` | Demonstração sem chamar LLM nem gastar créditos de IA |
-| `automation/rimpilot-demo-openai.json` | Extração real com OpenAI, registro do lead, Switch e busca de catálogo |
-| `automation/rimpilot-intake-starter.json` | Fluxo inicial utilizado para validar a primeira integração |
+| `/index.html`: demo inquiries, customers, quotes, manually entered catalog items | Browser `localStorage` |
+| `/index.html`: **Analyze message with AI** | Real Java endpoint → OpenAI API |
+| `/index.html`: **Imported storefront wheel catalog** | Java API → PostgreSQL |
+| `/demo.html`: supported legacy lead/configuration/quote workflows | Java API → PostgreSQL |
+| `/wheel-selection.html`: customer selection presentation | Read-only public metadata encoded in the URL fragment; no database access |
 
-**Os workflows devem ser importados no n8n local.** O arquivo OpenAI não contém credenciais; selecione a credencial salva no n8n. A busca de catálogo retorna apenas configurações cadastradas, podendo devolver uma lista vazia. A aplicação não envia mensagens aos clientes.
+The interface is built with **HTML5, CSS, JavaScript, Tailwind CSS via CDN and Lucide icons**. A React frontend, complete database migration for the modern workspace and production authentication are **not implemented**.
 
-Instruções completas: [docs/DEMO_RUNBOOK.md](docs/DEMO_RUNBOOK.md).
+## Run locally
 
-## Backend e banco
+**Requirements:** Java 21, PostgreSQL, Maven Wrapper (included), an optional OpenAI API key for real AI analysis, and an internet connection for CDN assets.
 
-| Área | Implementação na branch de demonstração |
-| --- | --- |
-| Produtos e fornecedores | Endpoints REST iniciais e persistência |
-| Preço por unidade/conjunto | Serviço Java inicial com testes unitários |
-| Interpretação de solicitações | `POST /api/intake/analyze` |
-| Leads e revisão | `GET /api/leads`, `POST /api/leads`, `PATCH /api/leads/{id}` |
-| Busca exata de configurações | `GET /api/wheel-configurations/search` |
-| SQL/Flyway | Migrações V1–V6 |
-| Interface demonstrativa | `/demo.html` |
-
-Os preços associados a um produto e fornecedor **ainda não demonstram disponibilidade nem preço válido de uma configuração específica**. A seleção de uma cotação final deve aguardar confirmação do fornecedor e regras adicionais de margem, frete e outros custos.
-
-## Execução local
-
-**Pré-requisitos:** Java 21, Maven Wrapper (incluído), PostgreSQL e Docker Desktop com n8n (para os fluxos).
+The datasource is currently configured for a database named `quoteflow` on `localhost:5432`; it retains the original database name for migration compatibility.
 
 ```bash
-# Em uma branch que contém o demo
+# From the project root
+pg_isready -h localhost -p 5432
+
+# Example for a local PostgreSQL setup using the current macOS user.
+# Change these if your actual database credentials differ.
 export DB_USERNAME="$(whoami)"
 export DB_PASSWORD=""
-./mvnw test
+
 ./mvnw spring-boot:run
 ```
 
-Esses valores de ambiente são apenas um exemplo de uma instalação local já configurada. Ajuste as credenciais de acordo com o seu PostgreSQL. A base atual é `quoteflow` por compatibilidade com o histórico de migrações; renomear o banco não é requisito para usar RimPilot.
+When startup is successful, open:
 
-**Abrir:** http://localhost:8080/demo.html
+- **Main workspace:** http://localhost:8080/index.html
+- **Imported catalog:** http://localhost:8080/index.html#catalog
+- **Legacy API workspace:** http://localhost:8080/demo.html
 
-**n8n local:** http://localhost:5678
+If the console shows `BUILD FAILURE` or a PostgreSQL connection error, correct the server/credentials first. Look for the **first** `Caused by:` message above the final Maven stack trace. An application that has not started cannot serve the catalog or AI endpoints.
 
-**Atenção:** a branch ainda precisa de testes locais/CI antes de ser mesclada. Os **14 testes previamente aprovados** correspondem à versão anterior que continha o catálogo V5, não validam automaticamente as mudanças V6 e da interface.
+### Enable real AI analysis
 
-## Cenários de apresentação
+Before starting Spring Boot, configure your secret key in the **same terminal**:
 
-1. **Pedido incompleto:** cadastrar mensagem ambígua → detectar faltas → sugerir resposta para revisão.
-2. **Pedido completo:** extrair campos com OpenAI → registrar → seguir para consulta de configurações; não apresentar correspondência inexistente como sucesso.
-3. **Revisão comercial:** informar um valor de demonstração explicitamente fictício → salvar a revisão → imprimir a proposta.
-4. **Resultado da negociação:** vendedor marca manualmente como enviado, aceito ou recusado.
-5. **Comparação de abordagem:** demonstrar o mesmo fluxo com dados mockados (sem custos de API) e, quando necessário, com um único teste real de modelo.
+```bash
+read -s "OPENAI_API_KEY?OpenAI secret key: "; echo
+export OPENAI_API_KEY
+./mvnw spring-boot:run
+```
 
-## Métricas para avaliar, não para inventar
+Open **New inquiry**, enter the customer's name and original message, and click **Analyze message with AI**. Review the detected information and proposed reply before saving or sending anything.
 
-Precisão da extração por campo, campos inventados, percentual de respostas JSON válidas, quantidade de revisões, tempo de trabalho ativo por solicitação e custo das chamadas de IA. Qualquer comparação manual versus automação dependerá de testes cronometrados com casos equivalentes.
+- ChatGPT subscriptions **do not include OpenAI API credits**.
+- Never place API keys in code, client-side HTML, screenshots or Git.
+- Test using fictional messages; a submitted customer message is sent to the OpenAI API.
+- Details: [AI inquiry setup](docs/AI_INQUIRY_SETUP.md).
 
-## Restrições conhecidas
+## Import a Shopify wheel catalog
 
-- **Local e não autenticado:** não disponibilizar a aplicação publicamente sem autenticação, autorização, proteção de endpoints, retenção e auditoria adequadas.
-- **Sem integrações de produção** com Instagram, Shopify, WhatsApp ou caixa de e-mail.
-- **Sem cálculo confiável de preço final por configuração**, verificação de encaixe, estoque, pagamento, fabricação ou frete.
-- **Sem histórico completo de alterações e versões de proposta.** Registra-se o estado mais recente do atendimento.
-- **Sem disparo automático de mensagens ou confirmação real de aceitação.**
-- O fluxo n8n depende da API Java local; a chamada OpenAI tem cobrança própria.
+This feature imports a **Shopify Products CSV export**. It does **not** connect directly to a Shopify store or continually synchronize stock and prices.
 
-## Tecnologias
+1. Start the Java application with PostgreSQL running.
+2. Open **Catalog → Import Shopify CSV**.
+3. Select the **original Shopify Products CSV** (for example `products_export.csv`), not a separately reformatted review/analysis CSV.
+4. Enter the storefront's **public HTTPS homepage URL**. Choose the store currency only when verified.
+5. Submit. The API stores/updates products in PostgreSQL, and the imported models appear with photos and original public product links.
 
-Java 21, Spring Boot, Spring Data JPA, PostgreSQL, Flyway, Maven, JUnit/Mockito, n8n, HTTP APIs, OpenAI API, HTML/CSS/JavaScript.
+Importing the same export again **updates existing handles rather than duplicating products**. The API consolidates image and variant rows. An import summary includes inserted/updated/skipped counts and warnings for pricing that needs verification.
 
-## Licença
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/catalog/shopify` | List imported public catalog products |
+| `POST` | `/api/catalog/shopify/import` | Upload a Shopify CSV, restricted to requests from localhost |
+| `POST` | `/api/ai/analyze` | Analyze the customer's original inquiry with real AI |
 
-Ainda não definida. Sem uma licença expressa, o código não é automaticamente liberado para reutilização por terceiros.
+**Pricing safeguard:** storefront prices may refer to variants or sets, be zero or require verification. They are stored as **reference data**, **never automatically treated as verified per-wheel/set-of-four prices**. Supplier acquisition costs, margins, fitment, offsets, availability and lead times cannot be inferred from this CSV. Quote pricing remains a separate seller-reviewed workflow.
 
+The imported public catalog is stored in `shopify_catalog_products` (Flyway migration **V10**); earlier migrations **V1–V9** define the initial products, supplier, lead, wheel configuration and quote backend structures.
+
+See [Shopify CSV import guide](docs/SHOPIFY_CSV_IMPORT.md).
+
+## Share multiple wheel designs with one link
+
+The imported catalog supports sharing a curated selection of **up to 12 active wheels**.
+
+1. In **Catalog → Imported storefront models**, check **Select** on the desired cards.
+2. Click **Selected wheels (N)** to review and remove choices.
+3. Click **Preview** to open the customer-facing layout: one page with photos, product names and links to the original storefront listings.
+4. To share it with someone **outside your computer**, publish `src/main/resources/static/wheel-selection.html` on a public HTTPS website.
+5. Enter that page's HTTPS URL in **Public selection page URL**, then select **Copy single link** and send it manually to the customer.
+
+> **A `localhost` link cannot be opened by customers.** The selection interface is implemented, but **hosting/deployment is a separate step and has not been completed here**.
+
+The URL fragment contains **public product names, image URLs and product links**, not customer details, supplier costs, hidden margins or internal quotes. The selection page is a read-only presentation, **not** an order, payment, formal quote, automatic email or Shopify collection. Do not include confidential data in it; the URL contents are not encrypted.
+
+See [multi-wheel sharing guide](docs/SHARE_WHEEL_SELECTION.md).
+
+## Quoting and safeguards
+
+- Unit + set-of-four pricing: five wheels can be represented as one set of four plus one individual wheel when commercial prices are configured.
+- Supports seller-reviewed draft/revision flows, validity, discount, freight and manually recorded statuses such as **Draft**, **Ready to send**, **Sent**, **Awaiting approval**, **Approved**, **Declined** and **Expired**.
+- **Print / Save as PDF** uses the browser's printing feature; there is no server-side PDF generator.
+- Supplier costs and margins should remain internal and are excluded from customer-facing printouts.
+- The system **does not verify physical wheel fitment** or guarantee that a configured wheel is suitable for a given vehicle.
+- No actual messages are sent when marking a quote as sent; those actions are recorded/simulated in the prototype.
+
+## Existing automation research
+
+The repository also contains **n8n workflow examples** for mocked intake and real OpenAI extraction. They are separate prototypes, not proof of a working inbound Instagram/WhatsApp/email integration.
+
+| Workflow file | Purpose |
+| --- | --- |
+| `automation/rimpilot-demo-mock.json` | No-cost mock flow |
+| `automation/rimpilot-demo-openai.json` | Real OpenAI-based intake demonstration |
+| `automation/rimpilot-intake-starter.json` | Initial integration experiment |
+
+See [demo runbook](docs/DEMO_RUNBOOK.md).
+
+## Current limitations and next steps
+
+**Not yet production-ready.** Priority work includes:
+
+1. **Unify persistence:** move modern workspace inquiries, customers and quotes from localStorage to secured PostgreSQL APIs.
+2. **Customer-facing sharing deployment:** host the read-only multi-wheel selection page on a public HTTPS address.
+3. **Product recommendation assistant:** let the AI consult imported models as suggestions, with seller review and explicit fitment verification.
+4. **Commercial pricing validation:** separately configure supplier quotes, unit/set pricing and freight rather than relying on storefront listed prices.
+5. **Security:** authentication, role-based access, restricted imports, API rate limiting, input validation, privacy and logging before remote deployment.
+6. **QA:** run Java tests, exercise Flyway migrations and end-to-end CSV upload, and test interactions on Safari/mobile plus printed proposals. Syntax checks alone do not establish runtime correctness.
+7. **Optional Shopify Admin API sync** after authorization and security work; current implementation is manual CSV-based.
+
+**Not within the current MVP:** inventory management, payments, manufacturing tracking, shipping operations, automatic messaging or guaranteed compatibility matching.
+
+## Verification and project status
+
+This README documents the features **present in the `docs/readme-current-features` development branch and its parent feature branches**. It does **not** imply they have all been merged into `main` or tested end-to-end.
+
+- Workspace JavaScript has passed syntax checks during development; some interactive changes still need live browser verification.
+- The full Shopify import, Java backend and external sharing workflow require local smoke tests.
+- Earlier tests/workflows in the repository cover parts of the app; they do not automatically validate every recently introduced feature.
+- Suggested checks: `./mvnw test`, `node scripts/test-workspace.cjs` (Node.js if available), manual AI/CSV integration, print/PDF and keyboard navigation.
+
+## Security and repository hygiene
+
+This public repository should contain **code, sample data and documentation**, not original store exports, private cost spreadsheets, actual customer records or API keys. The originating business is intentionally not named or linked in project-facing documentation.
+
+## Technology stack
+
+**Backend:** Java 21, Spring Boot 4, Spring Data JPA, PostgreSQL, Flyway, Maven, JUnit/Mockito, Apache Commons CSV.  
+**AI/automation:** OpenAI API with server-side key, n8n demonstration workflows.  
+**Frontend:** HTML, CSS, JavaScript, Tailwind CSS (CDN), Lucide icons.  
+**Commerce data:** manual Shopify Products CSV import and public Shopify CDN image references.
+
+## License
+
+No license has been selected. Without an explicit license, code reuse rights are not automatically granted to third parties.
