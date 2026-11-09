@@ -168,14 +168,19 @@
       let binary='';for(const byte of bytes)binary+=String.fromCharCode(byte);
       const encoded=btoa(binary).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
       if(encoded.length>24000)throw Error('Too many wheels. Choose fewer models.');
-      const url=new URL('wheel-selection.html',location.href.split('#')[0]);
+      const publicUrl=document.querySelector('#publicSelectionPage')?.value?.trim()||localStorage.getItem('rimpilot-public-selection-page')||'';
+      const url=publicUrl?new URL(publicUrl):new URL('wheel-selection.html',location.href.split('#')[0]);
+      if(publicUrl&&(url.protocol!=='https:'||!url.pathname.endsWith('/wheel-selection.html')||['localhost','127.0.0.1'].includes(url.hostname)))throw Error('Public selection page must be a valid HTTPS address ending in /wheel-selection.html.');
       url.hash='selection='+encoded;return url.href;
     }
     function selectionReview(){
       if(!selectedWheels().length)return toast('Select wheels first.');
       openModal('Share selected wheels',`<p class="text-sm muted mb-4">${selectedWheels().length} designs selected</p>
        <div class="space-y-2 mb-5">${selectedWheels().map(p=>`<div class="surface p-3 flex justify-between items-center gap-3"><span>${E(p.title)}</span><button class="btn" data-action="remove-selected-wheel" data-id="${E(p.handle)}">Remove</button></div>`).join('')}</div>
-       <div class="notice mb-5">localhost links work only on your Mac. Publish the selection page on a public HTTPS site before sharing with customers.</div>
+       <label class="block mb-4"><span class="label">Public selection page URL (optional)</span>
+        <input class="field" type="url" id="publicSelectionPage" placeholder="https://your-public-site.example/wheel-selection.html" value="${E(localStorage.getItem('rimpilot-public-selection-page')||'')}">
+       </label>
+       <div class="notice mb-5">To send one working link to a customer, publish wheel-selection.html on a public HTTPS site and enter its full address above. Without a public address, links remain local previews for your Mac only.</div>
        <div class="flex flex-wrap gap-2">
         <button class="btn btn-primary" data-action="copy-selection">Copy single link</button>
         <button class="btn" data-action="preview-selection">Preview</button>
@@ -521,10 +526,16 @@
       if(a==='review-selection')return selectionReview();
       if(a==='remove-selected-wheel'){selectedWheelHandles.delete(id);render();return selectedWheelHandles.size?selectionReview():closeModal();}
       if(a==='clear-selection'){selectedWheelHandles.clear();closeModal();render();return;}
-      if(a==='preview-selection'){try{window.open(selectionLink(),'_blank','noopener,noreferrer');}catch(e){toast(e.message)}return;}
+      if(a==='preview-selection'){try{
+        const localUrl=new URL('wheel-selection.html',location.href.split('#')[0]);
+        localUrl.hash=new URL(selectionLink()).hash;
+        window.open(localUrl.href,'_blank','noopener,noreferrer');
+      }catch(e){toast(e.message)}return;}
       if(a==='copy-selection'){
         try{
           const link=selectionLink();
+          const publicPage=document.querySelector('#publicSelectionPage')?.value?.trim()||'';
+          if(publicPage)localStorage.setItem('rimpilot-public-selection-page',publicPage);
           navigator.clipboard.writeText(link).then(()=>toast(['localhost','127.0.0.1'].includes(location.hostname)?'Local preview link copied. Publish the page before sending to a customer.':'Selection link copied.')).catch(()=>toast('Clipboard unavailable.'));
         }catch(e){toast(e.message);}
         return;
