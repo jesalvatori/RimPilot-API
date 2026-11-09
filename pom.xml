@@ -75,6 +75,12 @@
     <artifactId>spring-boot-starter-flyway</artifactId>
 </dependency>
 
+    <!-- RFC4180-safe parsing of Shopify CSV exports (quoted HTML / line breaks) -->
+    <dependency>
+        <groupId>org.apache.commons</groupId>
+        <artifactId>commons-csv</artifactId>
+        <version>1.14.1</version>
+    </dependency>
 </dependencies>
 <build>
     <plugins>
