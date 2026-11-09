@@ -546,7 +546,7 @@
     closeMenu();matchMedia('(max-width:767px)').addEventListener('change',()=>closeMenu());
     $('#today').textContent=new Intl.DateTimeFormat('en',{weekday:'short',month:'short',day:'numeric'}).format(new Date());
     window.addEventListener('hashchange',()=>{const target=location.hash.slice(1);if(target!==page&&NAV.some(n=>n[0]===target))navigate(target);});window.addEventListener('afterprint',()=>$('#printArea').replaceChildren());
-    const initial=location.hash.slice(1);if(NAV.some(n=>n[0]===initial))page=initial;render();if(!storageAvailable)toast('Browser storage is unavailable. Demo data is available for this session.');
+    const initial=location.hash.slice(1);if(NAV.some(n=>n[0]===initial))page=initial;render();if(page==='catalog')loadShopifyCatalog();if(!storageAvailable)toast('Browser storage is unavailable. Demo data is available for this session.');
   </script>
 </body>
 </html>
