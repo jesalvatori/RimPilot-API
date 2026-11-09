@@ -159,6 +159,30 @@
     function demoCatalog(){const records=db.products.filter(p=>(filter==='all'||filter==='Active'&&p.active||filter==='Inactive'&&!p.active||p.currency===filter)&&matches(`${p.name} ${p.code} ${p.diameters} ${p.bolt} ${p.supplier}`));return `<div><div class="grid sm:grid-cols-2 xl:grid-cols-3 gap-5">${records.map(p=>`<article class="surface overflow-hidden catalog-item" role="button" tabindex="0" aria-label="View ${E(p.name)}" data-action="view-product" data-id="${E(p.id)}"><div class="relative h-48 flex items-center justify-center" style="background:var(--subtle)"><span class="absolute top-4 left-4">${badge(p.active?'Active':'Inactive')}</span>${wheelArt(db.products.indexOf(p))}</div><div class="p-5"><div class="flex items-start justify-between gap-3"><div><h2 class="text-lg font-bold">${E(p.name)}</h2><p class="text-xs muted mt-1">${E(p.code)} · ${p.currency}</p></div></div><dl class="grid grid-cols-2 gap-3 text-xs my-5">${[['Diameter',p.diameters+'″'],['Width',p.widths+'″'],['Bolt pattern',p.bolt],['Offset',p.offset]].map(([k,v])=>`<div><dt class="muted mb-1">${k}</dt><dd>${E(v)}</dd></div>`).join('')}<div class="col-span-2"><dt class="muted mb-1">Finishes</dt><dd>${E(p.finishes)}</dd></div></dl><div class="border-t pt-4 space-y-2 text-xs" style="border-color:var(--border)"><div class="flex justify-between"><span class="muted">Individual wheel</span><strong>${money(p.unit,p.currency)}</strong></div><div class="flex justify-between"><span class="muted">Set of 4</span><strong>${money(p.set,p.currency)}</strong></div><div class="flex justify-between"><span class="muted">Internal cost / wheel</span><span>${money(p.cost,p.currency)}</span></div><div class="flex justify-between gap-3"><span class="muted">Supplier</span><span>${E(p.supplier)}</span></div></div></div></article>`).join('')}</div>${records.length?'':empty('No products found.')}</div>`;}
 
     let shopifyProducts=[],shopifyCatalogLoaded=false,shopifyCatalogError='';
+    const selectedWheelHandles=new Set();
+    function selectedWheels(){return shopifyProducts.filter(p=>selectedWheelHandles.has(p.handle)&&p.status==='active');}
+    function selectionLink(){
+      const wheels=selectedWheels();if(!wheels.length)throw Error('Select one or more active wheels.');
+      const data=wheels.map(p=>({title:p.title,url:p.productUrl,image:p.imageUrl||''}));
+      const bytes=new TextEncoder().encode(JSON.stringify(data));
+      let binary='';for(const byte of bytes)binary+=String.fromCharCode(byte);
+      const encoded=btoa(binary).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+      if(encoded.length>24000)throw Error('Too many wheels. Choose fewer models.');
+      const url=new URL('wheel-selection.html',location.href.split('#')[0]);
+      url.hash='selection='+encoded;return url.href;
+    }
+    function selectionReview(){
+      if(!selectedWheels().length)return toast('Select wheels first.');
+      openModal('Share selected wheels',`<p class="text-sm muted mb-4">${selectedWheels().length} designs selected</p>
+       <div class="space-y-2 mb-5">${selectedWheels().map(p=>`<div class="surface p-3 flex justify-between items-center gap-3"><span>${E(p.title)}</span><button class="btn" data-action="remove-selected-wheel" data-id="${E(p.handle)}">Remove</button></div>`).join('')}</div>
+       <div class="notice mb-5">localhost links work only on your Mac. Publish the selection page on a public HTTPS site before sharing with customers.</div>
+       <div class="flex flex-wrap gap-2">
+        <button class="btn btn-primary" data-action="copy-selection">Copy single link</button>
+        <button class="btn" data-action="preview-selection">Preview</button>
+        <button class="btn" data-action="clear-selection">Clear</button>
+       </div>`);
+    }
+
     async function loadShopifyCatalog(refresh=false){
       if(shopifyCatalogLoaded&&!refresh)return;
       try{
@@ -179,7 +203,10 @@
       const picture=trustedImage?`<img loading="lazy" decoding="async" class="w-full h-full object-contain" src="${E(url)}" alt="Photo of ${E(p.title)}">`:`${icon('disc')}`;
       const status=p.status==='active'?'Active':'Draft';
       return `<article class="surface overflow-hidden catalog-item" tabindex="0" aria-label="View ${E(p.title)}" data-action="view-storefront-product" data-id="${E(p.handle)}">
-        <div class="h-44 flex items-center justify-center p-3" style="background:var(--subtle)">${picture}</div>
+        <div class="h-44 flex items-center justify-center p-3 relative" style="background:var(--subtle)">${picture}
+          <label class="absolute top-3 right-3 surface px-3 py-2 text-xs font-semibold" data-action="wheel-select-container">
+           <input type="checkbox" data-action="select-wheel" data-id="${E(p.handle)}" aria-label="Select ${E(p.title)}" ${selectedWheelHandles.has(p.handle)?'checked':''} ${p.status==='active'?'':'disabled'}> Select
+          </label></div>
         <div class="p-4"><div class="flex justify-between gap-2">${badge(status)}<span class="text-xs muted">Storefront</span></div>
           <h3 class="font-semibold mt-3">${E(p.title)}</h3>
           <p class="text-xs muted mt-1 break-all">${E(p.handle)}</p>
@@ -191,6 +218,7 @@
       const hasDemo=filter==='all'||['Active','Inactive','USD','EUR','BRL'].includes(filter);
       const demoMarkup=hasDemo?demoCatalog():'';
       return heading('Wheel catalog','',`<div class="flex flex-wrap gap-2">
+        <button class="btn" data-action="review-selection">Selected wheels (${selectedWheelHandles.size})</button>
         <button class="btn" data-action="reload-shopify">${icon('refresh-cw')} Refresh catalog</button>
         <button class="btn btn-primary" data-action="import-shopify">${icon('upload')} Import Shopify CSV</button>
         <button class="btn" data-action="new-product">${icon('plus')} Add manual product</button>
