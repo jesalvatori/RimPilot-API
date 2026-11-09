@@ -156,7 +156,109 @@
     function customers(){const records=db.customers.filter(c=>(filter==='all'||filter==='Active'&&!c.archived||filter==='Archived'&&c.archived)&&matches(`${c.name} ${c.email} ${c.phone} ${country(c.country)?.name||''}`));return heading('Customers','',`<button class="btn btn-primary" data-action="new-customer">${icon('user-plus')} New customer</button>`)+`<section class="surface">${toolbar(['Active','Archived'],'Search name, email or phone…')}<div id="results">${table(['Customer','Contact','Country','Inquiries / quotes','Last activity'],records.map(c=>[
       `<span class="font-semibold" style="color:var(--blue)">${E(c.name)}</span>${c.archived?'<div class="text-xs muted mt-1">Archived</div>':''}`,`<div class="text-xs">${E(c.email||'No email')}</div><div class="muted text-xs mt-1">${E(phoneText(c))}</div>`,E(country(c.country)?`${country(c.country).flag} ${country(c.country).name}`:'Not specified'),`${db.inquiries.filter(i=>i.customerId===c.id).length} inquiries<div class="text-xs muted mt-1">${db.quotes.filter(q=>q.customerId===c.id).length} quotes</div>`,dateText(lastActivity(c.id))]),records.map(c=>({id:c.id,action:'view-customer',label:'customer '+c.name})))}</div></section>`;}
     function wheelArt(index=0){const colors=['#586577','#212b38','#a3adba','#52596b','#9a8060'];return`<svg class="wheel" viewBox="0 0 220 220" role="img" aria-label="Alloy wheel illustration"><circle cx="110" cy="110" r="99" fill="#17202d"/><circle cx="110" cy="110" r="89" fill="#404b5b" stroke="#8d99a8" stroke-width="3"/><circle cx="110" cy="110" r="78" fill="#101925"/>${Array.from({length:10},(_,i)=>`<path d="M104 104 L92 30 L106 24 L119 102 L116 112Z" fill="${colors[index%5]}" stroke="#b0bac8" stroke-width=".6" transform="rotate(${i*36} 110 110)"/>`).join('')}<circle cx="110" cy="110" r="22" fill="#455163" stroke="#a3afbe" stroke-width="2"/>${Array.from({length:5},(_,i)=>`<circle cx="110" cy="95" r="3" fill="#111827" transform="rotate(${i*72} 110 110)"/>`).join('')}<circle cx="110" cy="110" r="8" fill="#1c2738" stroke="#a3afbe"/></svg>`;}
-    function catalog(){const records=db.products.filter(p=>(filter==='all'||filter==='Active'&&p.active||filter==='Inactive'&&!p.active||p.currency===filter)&&matches(`${p.name} ${p.code} ${p.diameters} ${p.bolt} ${p.supplier}`));return heading('Wheel catalog','',`<button class="btn btn-primary" data-action="new-product">${icon('plus')} Add product</button>`)+`<div class="surface mb-5">${toolbar(['Active','Inactive','USD','EUR','BRL'],'Search model, code, size or supplier…')}</div><div id="results"><div class="grid sm:grid-cols-2 xl:grid-cols-3 gap-5">${records.map(p=>`<article class="surface overflow-hidden catalog-item" role="button" tabindex="0" aria-label="View ${E(p.name)}" data-action="view-product" data-id="${E(p.id)}"><div class="relative h-48 flex items-center justify-center" style="background:var(--subtle)"><span class="absolute top-4 left-4">${badge(p.active?'Active':'Inactive')}</span>${wheelArt(db.products.indexOf(p))}</div><div class="p-5"><div class="flex items-start justify-between gap-3"><div><h2 class="text-lg font-bold">${E(p.name)}</h2><p class="text-xs muted mt-1">${E(p.code)} · ${p.currency}</p></div></div><dl class="grid grid-cols-2 gap-3 text-xs my-5">${[['Diameter',p.diameters+'″'],['Width',p.widths+'″'],['Bolt pattern',p.bolt],['Offset',p.offset]].map(([k,v])=>`<div><dt class="muted mb-1">${k}</dt><dd>${E(v)}</dd></div>`).join('')}<div class="col-span-2"><dt class="muted mb-1">Finishes</dt><dd>${E(p.finishes)}</dd></div></dl><div class="border-t pt-4 space-y-2 text-xs" style="border-color:var(--border)"><div class="flex justify-between"><span class="muted">Individual wheel</span><strong>${money(p.unit,p.currency)}</strong></div><div class="flex justify-between"><span class="muted">Set of 4</span><strong>${money(p.set,p.currency)}</strong></div><div class="flex justify-between"><span class="muted">Internal cost / wheel</span><span>${money(p.cost,p.currency)}</span></div><div class="flex justify-between gap-3"><span class="muted">Supplier</span><span>${E(p.supplier)}</span></div></div></div></article>`).join('')}</div>${records.length?'':empty('No products found.')}</div>`;}
+    function demoCatalog(){const records=db.products.filter(p=>(filter==='all'||filter==='Active'&&p.active||filter==='Inactive'&&!p.active||p.currency===filter)&&matches(`${p.name} ${p.code} ${p.diameters} ${p.bolt} ${p.supplier}`));return `<div><div class="grid sm:grid-cols-2 xl:grid-cols-3 gap-5">${records.map(p=>`<article class="surface overflow-hidden catalog-item" role="button" tabindex="0" aria-label="View ${E(p.name)}" data-action="view-product" data-id="${E(p.id)}"><div class="relative h-48 flex items-center justify-center" style="background:var(--subtle)"><span class="absolute top-4 left-4">${badge(p.active?'Active':'Inactive')}</span>${wheelArt(db.products.indexOf(p))}</div><div class="p-5"><div class="flex items-start justify-between gap-3"><div><h2 class="text-lg font-bold">${E(p.name)}</h2><p class="text-xs muted mt-1">${E(p.code)} · ${p.currency}</p></div></div><dl class="grid grid-cols-2 gap-3 text-xs my-5">${[['Diameter',p.diameters+'″'],['Width',p.widths+'″'],['Bolt pattern',p.bolt],['Offset',p.offset]].map(([k,v])=>`<div><dt class="muted mb-1">${k}</dt><dd>${E(v)}</dd></div>`).join('')}<div class="col-span-2"><dt class="muted mb-1">Finishes</dt><dd>${E(p.finishes)}</dd></div></dl><div class="border-t pt-4 space-y-2 text-xs" style="border-color:var(--border)"><div class="flex justify-between"><span class="muted">Individual wheel</span><strong>${money(p.unit,p.currency)}</strong></div><div class="flex justify-between"><span class="muted">Set of 4</span><strong>${money(p.set,p.currency)}</strong></div><div class="flex justify-between"><span class="muted">Internal cost / wheel</span><span>${money(p.cost,p.currency)}</span></div><div class="flex justify-between gap-3"><span class="muted">Supplier</span><span>${E(p.supplier)}</span></div></div></div></article>`).join('')}</div>${records.length?'':empty('No products found.')}</div>`;}
+
+    let shopifyProducts=[],shopifyCatalogLoaded=false,shopifyCatalogError='';
+    async function loadShopifyCatalog(refresh=false){
+      if(shopifyCatalogLoaded&&!refresh)return;
+      try{
+        const response=await fetch('/api/catalog/shopify',{headers:{'Accept':'application/json'}});
+        if(!response.ok)throw new Error('Catalog API unavailable (HTTP '+response.status+').');
+        const data=await response.json();
+        if(!Array.isArray(data))throw new Error('Invalid catalog response.');
+        shopifyProducts=data;
+        shopifyCatalogLoaded=true;
+        shopifyCatalogError='';
+      }catch(error){shopifyCatalogError=error.message||'Could not load the imported catalog.';}
+      if(page==='catalog')render();
+    }
+    function shopifyCard(p){
+      // No selling-price calculation from unverified Shopify listings.
+      const url=String(p.imageUrl||'');
+      const trustedImage=/^https:\/\/cdn\.shopify\.com\//i.test(url);
+      const picture=trustedImage?`<img loading="lazy" decoding="async" class="w-full h-full object-contain" src="${E(url)}" alt="Photo of ${E(p.title)}">`:`${icon('disc')}`;
+      const status=p.status==='active'?'Active':'Draft';
+      return `<article class="surface overflow-hidden catalog-item" tabindex="0" aria-label="View ${E(p.title)}" data-action="view-storefront-product" data-id="${E(p.handle)}">
+        <div class="h-44 flex items-center justify-center p-3" style="background:var(--subtle)">${picture}</div>
+        <div class="p-4"><div class="flex justify-between gap-2">${badge(status)}<span class="text-xs muted">Storefront</span></div>
+          <h3 class="font-semibold mt-3">${E(p.title)}</h3>
+          <p class="text-xs muted mt-1 break-all">${E(p.handle)}</p>
+          <p class="text-xs muted mt-3">${E(p.priceNote||'Listing price not yet reviewed')}</p>
+        </div></article>`;
+    }
+    function catalog(){
+      const imported=shopifyProducts.filter(p=>(filter==='all'||filter==='Active'&&p.status==='active'||filter==='Inactive'&&p.status!=='active')&&matches(p.title+' '+p.handle+' '+(p.productType||'')));
+      const hasDemo=filter==='all'||['Active','Inactive','USD','EUR','BRL'].includes(filter);
+      const demoMarkup=hasDemo?demoCatalog():'';
+      return heading('Wheel catalog','',`<div class="flex flex-wrap gap-2">
+        <button class="btn" data-action="reload-shopify">${icon('refresh-cw')} Refresh catalog</button>
+        <button class="btn btn-primary" data-action="import-shopify">${icon('upload')} Import Shopify CSV</button>
+        <button class="btn" data-action="new-product">${icon('plus')} Add manual product</button>
+        </div>`)
+      +`<div class="surface mb-5">${toolbar(['Active','Inactive','USD','EUR','BRL'],'Search wheel model or code…')}</div>
+      <div id="results">
+        <section class="mb-8"><div class="flex flex-wrap items-baseline justify-between gap-2 mb-3"><h2 class="text-lg font-bold">Imported storefront models</h2><span class="text-xs muted">${shopifyProducts.length} in database</span></div>
+        ${shopifyCatalogError?`<div class="notice mb-4">${E(shopifyCatalogError)}. Start the Spring Boot server to load/import products.</div>`:''}
+        <p class="text-xs muted mb-4">Real store images and product links. Published prices are not verified as per-wheel or set prices and are not used for quotes automatically.</p>
+        ${!shopifyCatalogLoaded&&!shopifyCatalogError?'<div class="surface p-5 text-sm muted">Loading catalog from the API…</div>':
+          imported.length?`<div class="grid sm:grid-cols-2 xl:grid-cols-3 gap-5">${imported.map(shopifyCard).join('')}</div>`:
+          `<div class="surface p-5 text-sm muted">${shopifyProducts.length?'No imported models match the current filter.':'No storefront products imported yet. Use Import Shopify CSV to load a Shopify export.'}</div>`}
+        </section>
+        <section><h2 class="text-lg font-bold mb-3">Manual / sample products</h2><p class="text-xs muted mb-4">Locally saved demo catalog. Prices are sample commercial values, not imported supplier costs.</p>${demoMarkup}</section>
+      </div>`;
+    }
+    function storefrontProductView(handle){
+      const p=shopifyProducts.find(x=>x.handle===handle);if(!p)return;
+      const url=String(p.imageUrl||''),trustedImage=/^https:\/\/cdn\.shopify\.com\//i.test(url);
+      const origin=String(p.productUrl||''),trustedLink=/^https:\/\/[\w.-]+\/products\/[a-zA-Z0-9_-]+$/i.test(origin);
+      const picture=trustedImage?`<img class="w-full max-h-64 object-contain rounded-lg" src="${E(url)}" alt="Photo of ${E(p.title)}">`:'';
+      const price=p.listedPrice!=null?`${E(p.priceCurrency||'Currency not verified')} ${Number(p.listedPrice).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}`:'Not available';
+      openModal(p.title,`<div class="mb-4" style="background:var(--subtle)">${picture}</div>
+        <p class="text-xs muted mb-2">Storefront · ${E(p.handle)}</p>
+        ${badge(p.status==='active'?'Active':'Draft')}
+        <div class="mt-4"><h3 class="section-title mb-2">Storefront listing</h3>
+        <p class="text-sm muted mb-3">${E(p.description||'No public description was supplied.')}</p>
+        <dl class="grid grid-cols-2 gap-3 text-sm"><div><dt class="text-xs muted">Published price</dt><dd class="font-semibold">${price}</dd></div>
+        <div><dt class="text-xs muted">Pricing note</dt><dd>${E(p.priceNote||'Not verified')}</dd></div></dl>
+        </div>
+        <div class="notice mt-4">Review with the seller: unknown diameter, offset, fitment, unit-vs-set pricing, and cost are never inferred from this export.</div>
+        <div class="flex flex-wrap gap-2 mt-5">
+          ${trustedLink?`<a class="btn btn-primary" href="${E(origin)}" target="_blank" rel="noopener noreferrer">${icon('external-link')} Open product page</a>`:''}
+          <button class="btn" type="button" data-action="copy-storefront-url" data-id="${E(handle)}">Copy customer-facing link</button>
+          ${action('Close','close-modal')}
+        </div>`);
+    }
+    function openShopifyImporter(){
+      openModal('Import Shopify product catalog',`<form id="shopifyImportForm" enctype="multipart/form-data">
+        <p class="text-sm muted mb-4">Select a Shopify Products CSV export. The API imports public product names, pictures, storefront links, variants, and listed prices to PostgreSQL. Existing products with the same handle are updated, not duplicated.</p>
+        <label class="label" for="shopifyCsv">Shopify CSV file</label>
+        <input class="field" type="file" id="shopifyCsv" name="file" accept=".csv,text/csv" required>
+        <label class="label mt-4" for="storeUrl">Public Shopify storefront URL</label>
+        <input class="field" type="url" id="storeUrl" name="storeUrl" placeholder="https://yourstore.example" required>
+        <label class="label mt-4" for="storeCurrency">Store currency (optional — confirm first)</label>
+        <select class="field" name="currency" id="storeCurrency"><option value="">Unknown / not confirmed</option>${['USD','EUR','GBP','CAD','AUD','BRL'].map(c=>`<option value="${c}">${c}</option>`).join('')}</select>
+        <div class="notice mt-4">Import is available only when accessing the API locally. It does not modify the sample quote pricing, and it does not import supplier costs or private margins.</div>
+        <p id="shopifyImportFeedback" class="text-sm mt-3" role="status" aria-live="polite"></p>
+        <div class="form-actions">${action('Cancel','close-modal')}<button class="btn btn-primary" type="submit">Import into database</button></div>
+      </form>`);
+    }
+    async function submitShopifyImport(form){
+      const status=$('#shopifyImportFeedback'),button=form.querySelector('button[type="submit"]');
+      if(!form.reportValidity())return;
+      button.disabled=true;status.textContent='Importing products to the database…';
+      try{
+        const body=new FormData(form);
+        const response=await fetch('/api/catalog/shopify/import',{method:'POST',body});
+        const data=await response.json().catch(()=>({}));
+        if(!response.ok)throw new Error(data.detail||data.message||'Import failed (HTTP '+response.status+').');
+        shopifyCatalogLoaded=false;
+        await loadShopifyCatalog(true);
+        closeModal();render();
+        toast(`${data.imported||0} new products, ${data.updated||0} updated, ${data.skipped||0} excluded.`);
+        if((data.warnings||[]).length)toast('Some catalog prices need manual verification. See product pricing notes.');
+      }catch(error){status.textContent=error.message||'Import failed.';}
+      finally{button.disabled=false;}
+    }
     function productView(id){
       const p=db.products.find(x=>x.id===id);if(!p)return;
       const productIndex=db.products.indexOf(p);
@@ -193,7 +295,7 @@
       $('#main').innerHTML=({overview,inquiries,quotes,customers,catalog}[page]||overview)();icons();
     }
     function refreshResults(){const temp=document.createElement('div');temp.innerHTML=({inquiries,quotes,customers,catalog}[page])();$('#results').innerHTML=$('#results',temp).innerHTML;icons();}
-    function navigate(target,newFilter='all'){page=NAV.some(n=>n[0]===target)?target:'overview';search='';filter=newFilter;history.replaceState(null,'','#'+page);closeMenu();render();$('#main').focus({preventScroll:true});}
+    function navigate(target,newFilter='all'){page=NAV.some(n=>n[0]===target)?target:'overview';search='';filter=newFilter;history.replaceState(null,'','#'+page);closeMenu();render();if(page==='catalog')loadShopifyCatalog();$('#main').focus({preventScroll:true});}
     function openModal(title,html,drawer=false){if(!$('#modal').open)returnFocus=document.activeElement;$('#modal').classList.toggle('drawer',drawer);$('#dialogTitle').textContent=title;$('#dialogBody').innerHTML=html;if(!$('#modal').open)$('#modal').showModal();$('#dialogBody').scrollTop=0;icons();}
     function closeModal(){$('#modal').close();}
     $('#modal').addEventListener('close',()=>{quoteDraft=null;if(returnFocus?.isConnected)returnFocus.focus();else $('#main').focus({preventScroll:true});});
@@ -377,6 +479,14 @@
       if(a==='navigate')return navigate(b.dataset.page,b.dataset.filter||'all');if(a==='close-modal')return closeModal();
       if(a==='new-inquiry')return inquiryEditor();if(a==='edit-inquiry')return inquiryEditor(id);if(a==='view-inquiry')return inquiryView(id);if(a==='customer-inquiry')return inquiryEditor('',id);
       if(a==='new-customer')return customerEditor();if(a==='edit-customer')return customerEditor(id);if(a==='view-customer')return customerHistory(id);if(a==='remove-customer')return removeCustomer(id);
+      if(a==='import-shopify')return openShopifyImporter();
+      if(a==='reload-shopify')return loadShopifyCatalog(true);
+      if(a==='view-storefront-product')return storefrontProductView(id);
+      if(a==='copy-storefront-url'){
+        const product=shopifyProducts.find(p=>p.handle===id);
+        if(product&&navigator.clipboard?.writeText)navigator.clipboard.writeText(product.productUrl).then(()=>toast('Product link copied.')).catch(()=>toast('Could not copy link.'));
+        return;
+      }
       if(a==='new-product')return productEditor();if(a==='edit-product')return productEditor(id);if(a==='view-product')return productView(id);
       if(a==='new-quote'){if(!db.customers.some(c=>!c.archived))return toast('Add an active customer first.');return quoteEditor();}
       if(a==='inquiry-quote')return quoteEditor('',id);if(a==='edit-quote')return quoteEditor(id);if(a==='view-quote')return quoteView(id);if(a==='customer-preview')return quoteView(id,true);
@@ -406,7 +516,7 @@
       if(el.id==='searchInput'){search=el.value;refreshResults();return;}if(!el.closest('#quoteForm')||!quoteDraft)return;const key=el.dataset.lineField;if(key&&key!=='productId'){const index=Number(el.closest('[data-line]').dataset.line);quoteDraft.items[index][key]=['qty','unit','set','cost'].includes(key)?Number(el.value):el.value;}if(key||['freight','discount'].includes(el.name))updateQuoteTotals();});
     document.addEventListener('change',event=>{const el=event.target;if(el.id==='statusFilter'){filter=el.value;refreshResults();return;}if(!el.closest('#quoteForm')||!quoteDraft)return;const f=$('#quoteForm');if(el.name==='customerId'){quoteDraft.customerId=el.value;quoteDraft.inquiryId='';populateInquiryChoices();}if(el.name==='inquiryId'){quoteDraft.inquiryId=el.value;const i=inquiryById(el.value);if(i)f.elements.vehicle.value=vehicle(i);}if(el.name==='currency'){if(quoteDraft.items.length&&!confirm('Changing currency clears items and resets freight and discount. Continue?')){el.value=quoteDraft.currency;return;}quoteDraft.currency=el.value;quoteDraft.items=[];f.elements.freight.value=0;f.elements.discount.value=0;renderQuoteLines();updateQuoteTotals();}if(el.dataset.lineField==='productId'){const index=Number(el.closest('[data-line]').dataset.line),p=db.products.find(p=>p.id===el.value);if(!p||p.currency!==quoteDraft.currency)return;quoteDraft.items[index]=itemFromProduct(p,quoteDraft.items[index].qty);renderQuoteLines();updateQuoteTotals();}if(el.name==='status'&&['Sent','Awaiting approval'].includes(el.value))toast('Demo status only. No email or message will be sent.');});
     document.addEventListener('submit',event=>{
-      const f=event.target;if(!['customerForm','inquiryForm','quoteForm','productForm'].includes(f.id))return;event.preventDefault();if(!f.reportValidity())return;const d=new FormData(f);
+      const f=event.target;if(f.id==='shopifyImportForm'){event.preventDefault();submitShopifyImport(f);return;}if(!['customerForm','inquiryForm','quoteForm','productForm'].includes(f.id))return;event.preventDefault();if(!f.reportValidity())return;const d=new FormData(f);
       if(f.id==='customerForm'){const id=f.dataset.id,{values,duplicate}=readCustomer(f,id);if(!values.name)return toast('Enter a customer name.');if(duplicate)return toast('A customer with this email already exists. Open that customer to edit it.');if(values.phone&&!values.phoneCountry)return toast('Choose a phone country / dialing code.');if(id)Object.assign(customerById(id),values);else db.customers.unshift({id:uid('customer'),...values,archived:false});save();closeModal();render();toast('Customer saved.');return;}
       if(f.id==='inquiryForm'){
         const id=f.dataset.id;let customerId=String(d.get('customerId')||'');const {values,duplicate}=readCustomer(f,customerId);if(!values.name||!String(d.get('description')||'').trim())return toast('Customer name and description are required.');if(values.phone&&!values.phoneCountry)return toast('Choose a phone country / dialing code.');if(duplicate&&customerId)return toast('This email belongs to another customer. Select the matching record.');
@@ -427,6 +537,7 @@
         else if(row.dataset.action==='view-inquiry')inquiryView(row.dataset.id);
         else if(row.dataset.action==='view-customer')customerHistory(row.dataset.id);
         else if(row.dataset.action==='view-product')productView(row.dataset.id);
+        else if(row.dataset.action==='view-storefront-product')storefrontProductView(row.dataset.id);
         return;
       }
       if(event.key==='Escape'&&!$('#modal').open){closeMenu();}if(event.key==='Tab'&&innerWidth<768&&$('#openMenu').getAttribute('aria-expanded')==='true'&&!$('#modal').open){const controls=$$('a,button',$('#sidebar')).filter(el=>!el.disabled&&el.getClientRects().length),first=controls[0],last=controls.at(-1);if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}}});
