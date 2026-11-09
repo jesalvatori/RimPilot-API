@@ -191,6 +191,7 @@
         const data=await response.json();
         if(!Array.isArray(data))throw new Error('Invalid catalog response.');
         shopifyProducts=data;
+        for(const handle of [...selectedWheelHandles])if(!shopifyProducts.some(p=>p.handle===handle&&p.status==='active'))selectedWheelHandles.delete(handle);
         shopifyCatalogLoaded=true;
         shopifyCatalogError='';
       }catch(error){shopifyCatalogError=error.message||'Could not load the imported catalog.';}
@@ -507,6 +508,27 @@
       if(a==='navigate')return navigate(b.dataset.page,b.dataset.filter||'all');if(a==='close-modal')return closeModal();
       if(a==='new-inquiry')return inquiryEditor();if(a==='edit-inquiry')return inquiryEditor(id);if(a==='view-inquiry')return inquiryView(id);if(a==='customer-inquiry')return inquiryEditor('',id);
       if(a==='new-customer')return customerEditor();if(a==='edit-customer')return customerEditor(id);if(a==='view-customer')return customerHistory(id);if(a==='remove-customer')return removeCustomer(id);
+      if(a==='wheel-select-container')return;
+      if(a==='select-wheel'){
+        const product=shopifyProducts.find(p=>p.handle===id);
+        if(!product||product.status!=='active'){b.checked=false;return;}
+        if(b.checked&&selectedWheelHandles.size>=12){b.checked=false;return toast('Select up to 12 wheels per link.');}
+        if(b.checked)selectedWheelHandles.add(id);else selectedWheelHandles.delete(id);
+        const count=document.querySelector('[data-action="review-selection"]');
+        if(count)count.textContent='Selected wheels ('+selectedWheelHandles.size+')';
+        return;
+      }
+      if(a==='review-selection')return selectionReview();
+      if(a==='remove-selected-wheel'){selectedWheelHandles.delete(id);render();return selectedWheelHandles.size?selectionReview():closeModal();}
+      if(a==='clear-selection'){selectedWheelHandles.clear();closeModal();render();return;}
+      if(a==='preview-selection'){try{window.open(selectionLink(),'_blank','noopener,noreferrer');}catch(e){toast(e.message)}return;}
+      if(a==='copy-selection'){
+        try{
+          const link=selectionLink();
+          navigator.clipboard.writeText(link).then(()=>toast(['localhost','127.0.0.1'].includes(location.hostname)?'Local preview link copied. Publish the page before sending to a customer.':'Selection link copied.')).catch(()=>toast('Clipboard unavailable.'));
+        }catch(e){toast(e.message);}
+        return;
+      }
       if(a==='import-shopify')return openShopifyImporter();
       if(a==='reload-shopify')return loadShopifyCatalog(true);
       if(a==='view-storefront-product')return storefrontProductView(id);
@@ -558,6 +580,7 @@
     });
     $('#openMenu').addEventListener('click',openMenu);$('#closeMenu').addEventListener('click',()=>{closeMenu();$('#openMenu').focus();});$('#mobileOverlay').addEventListener('click',()=>{closeMenu();$('#openMenu').focus();});
     document.addEventListener('keydown',event=>{
+      if(event.target.closest('[data-action="select-wheel"], [data-action="wheel-select-container"]'))return;
       const row=event.target.closest('.record-open-row, .catalog-item');
       if(row&&(event.key==='Enter'||event.key===' ')){
         event.preventDefault();
