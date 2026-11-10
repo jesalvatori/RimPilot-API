@@ -48,3 +48,5 @@ jobs:
         run: node scripts/test-workspace.cjs
       - name: Orders state-machine checks
         run: node scripts/test-orders.cjs
+      - name: PostgreSQL workspace synchronization (mock API)
+        run: node scripts/test-workspace-sync.cjs
