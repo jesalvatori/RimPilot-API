@@ -59,6 +59,7 @@ test('All six sections render and seed metrics match the pipeline',()=>{
   assert.ok(run('overview()').includes('data-filter="Awaiting approval"'));
 });
 test('Quote starts from customer-provided inquiry details and keeps unknowns blank',()=>{
+  form('quoteForm',{customerId:'c1',inquiryId:'i1',freight:0,discount:0});
   run("quoteEditor('','i1')");
   assert.equal(run('quoteDraft.customerId'),'c1');
   assert.equal(run('quoteDraft.vehicle'),'2022 Audi S5 Sportback');
@@ -67,6 +68,7 @@ test('Quote starts from customer-provided inquiry details and keeps unknowns bla
   assert.ok(run('quoteDraft.items[0].specs').includes('ET32'));
   assert.equal(run('quoteDraft.items[0].finish'),'Satin graphite');
   assert.equal(run('quoteDraft.items[0].unit'),0);
+  form('quoteForm',{customerId:'c3',inquiryId:'i3',freight:0,discount:0});
   run("quoteEditor('','i3')");
   assert.equal(run('quoteDraft.items[0].qty'),'');
   assert.equal(run('quoteDraft.items[0].unit'),0);
@@ -76,6 +78,7 @@ test('Selecting real Shopify wheel retains inquiry dimensions, finish and manual
   const p={handle:'wheel-a',title:'Wheel A',status:'active',
     productUrl:'https://example.com/products/wheel-a',imageUrl:'https://cdn.shopify.com/s/files/1/photo.jpg',
     description:'Public wheel design description',variantsJson:'[{"option1":"20 inches","option2":"Satin black"}]'};
+  form('quoteForm',{customerId:'c1',inquiryId:'i1',freight:0,discount:0});
   run("quoteEditor('','i1')");
   run("quoteDraft.items[0].unit=500;quoteDraft.items[0].set=1850;quoteDraft.items[0].cost=260");
   const retained=run('JSON.stringify(quoteDraft.items[0])');
