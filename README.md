@@ -29,13 +29,13 @@ The diagram illustrates the **intended seller workflow**. The catalog selection,
 
 | Area | What's implemented | Important boundary |
 | --- | --- | --- |
-| **Overview** | Dashboard with inquiry and quote counts, recent inquiries and items requiring attention | Data comes from the local browser prototype |
-| **Inquiries** | Customer contact details, original message, status, missing fields, AI-generated reply draft; click a row to open details and edit | Inquiry records are saved in `localStorage`, **not yet PostgreSQL** |
+| **Overview** | Dashboard with inquiry and quote counts, recent inquiries and items requiring attention | Uses the modern PostgreSQL workspace bridge; browser copy remains as an offline fallback |
+| **Inquiries** | Customer contact details, original message, status, missing fields, AI-generated reply draft; click a row to open details and edit | Saved through the PostgreSQL workspace snapshot API on localhost; browser cache is retained |
 | **Real AI analysis** | `POST /api/ai/analyze` extracts vehicle and wheel requirements, flags missing details and suggests an English reply | OpenAI API key and credits required; no automatic messages or invented facts |
-| **Customers** | Contact records, country/dialing-code selection, customer matching by name/email during intake, linked history, archive/edit, clickable rows | Saved in browser `localStorage` |
-| **Quotes** | Drafts, status updates, unit/set-of-four logic, remaining individual wheels, validity, currency, discount, freight, internal cost/margin view, printable customer-facing layout | Quote rows open details; actual pricing/fitment requires seller confirmation; prototype quote records use `localStorage` |
-| **Orders** | After quote approval: create one order, track separate payment/production/delivery statuses, supplier, carrier and tracking, activity history and completion after payment and receipt | Stored in browser `localStorage`; no automatic payment or shipment integration |
-| **Catalog — sample** | Manual products, sample pricing, searchable cards and product detail/edit view | Illustrative localStorage data, separate from the imported catalog |
+| **Customers** | Contact records, country/dialing-code selection, customer matching by name/email during intake, linked history, archive/edit, clickable rows | Saved through the PostgreSQL workspace snapshot API on localhost |
+| **Quotes** | Drafts, status updates, unit/set-of-four logic, remaining individual wheels, validity, currency, discount, freight, internal cost/margin view, printable customer-facing layout | Quote rows open details; actual pricing/fitment requires seller confirmation; modern quote records persist in the workspace snapshot table (with a browser fallback) |
+| **Orders** | After quote approval: create one order, track separate payment/production/delivery statuses, supplier, carrier and tracking, activity history and completion after payment and receipt | Persisted as part of the unified workspace snapshot on PostgreSQL while running locally; no automatic payment or shipment integration |
+| **Catalog — sample** | Manual products, sample pricing, searchable cards and product detail/edit view | Manual/sample records are part of the workspace snapshot; distinct from imported Shopify metadata |
 | **Catalog — Shopify** | Import official **Shopify Products CSV**, consolidate rows by handle, store names/descriptions/images/variants/links and show real wheel photos | Imported metadata persists in PostgreSQL; **manual import, not live Shopify sync** |
 | **Multi-wheel selection** | Select up to **12 active imported products**, review/remove choices, preview a public-facing presentation and copy one link | A customer-accessible link requires deployment of the standalone public HTTPS selection page |
 | **Separate API workspace** | Legacy `demo.html` accesses various Java REST endpoints, persisted leads, matching configurations and reviewed quote operations | Older UI; not the same data store as the polished `index.html` |
@@ -44,17 +44,17 @@ The diagram illustrates the **intended seller workflow**. The catalog selection,
 
 ### Architecture and data ownership
 
-There are **two different persistence layers** in this prototype. They must not be confused:
+The workspace now has **two PostgreSQL-backed data stores** and a browser cache. They must not be confused:
 
 | Component | Data source |
 | --- | --- |
-| `/index.html`: demo inquiries, customers, quotes, orders, manually entered catalog items | Browser `localStorage` |
+| `/index.html`: customers, inquiries, quotes, orders, manually entered catalog items | Local Java REST endpoint → PostgreSQL `workspace_snapshots` (V11) with browser `localStorage` as fallback |
 | `/index.html`: **Analyze message with AI** | Real Java endpoint → OpenAI API |
 | `/index.html`: **Imported storefront wheel catalog** | Java API → PostgreSQL |
 | `/demo.html`: supported legacy lead/configuration/quote workflows | Java API → PostgreSQL |
 | `/wheel-selection.html`: customer selection presentation | Read-only public metadata encoded in the URL fragment; no database access |
 
-The interface is built with **HTML5, CSS, JavaScript, Tailwind CSS via CDN and Lucide icons**. A React frontend, complete database migration for the modern workspace and production authentication are **not implemented**.
+The interface is built with **HTML5, CSS, JavaScript, Tailwind CSS via CDN and Lucide icons**. A React frontend, normalized relational CRUD for the modern workspace and production authentication are **not implemented**. The current integration is a single-user versioned JSONB snapshot in PostgreSQL, not fully normalized tables.
 
 ## Run locally
 
@@ -99,6 +99,23 @@ Open **New inquiry**, enter the customer's name and original message, and click 
 - Test using fictional messages; a submitted customer message is sent to the OpenAI API.
 - Details: [AI inquiry setup](docs/AI_INQUIRY_SETUP.md).
 
+## PostgreSQL workspace persistence (local MVP)
+
+Flyway migration **V11** adds `workspace_snapshots`. The main UI uses:
+
+- `GET /api/workspace` to load the saved workspace (HTTP 204 when empty);
+- `PUT /api/workspace` to save customers, inquiries, quotes, orders and manual catalog data as a single JSONB snapshot, using an `expectedVersion` concurrency check.
+
+The first run migrates the current browser's `localStorage` workspace into this table when no database snapshot exists. After that, the database becomes the primary data source; browser storage is a local fallback. The endpoint is restricted to localhost and is **not a multi-user/production design**. Existing legacy `/api/quotes` endpoints remain separate and are not automatically synchronized with the modern workspace.
+
+Opening RimPilot in multiple tabs and editing concurrently can cause a version conflict; the browser warns rather than silently overwriting data. Reload before further editing. Always take a database backup before major development changes.
+
+See [MVP integration and verification](docs/MVP_COMPLETION_CHECKLIST.md).
+
+## Catalog candidate suggestions
+
+In **Inquiries**, open a saved customer request and click **Find catalog options**. The system loads actual imported Shopify catalog models and ranks candidates by explicit model, finish and diameter keywords. These are **deterministic keyword matches**, not AI-guaranteed technical compatibility. The seller reviews the models and may select them for a separate customer-facing wheel selection. AI extraction remains available in **New inquiry**.
+
 ## Import a Shopify wheel catalog
 
 This feature imports a **Shopify Products CSV export**. It does **not** connect directly to a Shopify store or continually synchronize stock and prices.
@@ -119,7 +136,7 @@ Importing the same export again **updates existing handles rather than duplicati
 
 **Pricing safeguard:** storefront prices may refer to variants or sets, be zero or require verification. They are stored as **reference data**, **never automatically treated as verified per-wheel/set-of-four prices**. Supplier acquisition costs, margins, fitment, offsets, availability and lead times cannot be inferred from this CSV. Quote pricing remains a separate seller-reviewed workflow.
 
-The imported public catalog is stored in `shopify_catalog_products` (Flyway migration **V10**); earlier migrations **V1–V9** define the initial products, supplier, lead, wheel configuration and quote backend structures.
+The imported public catalog is stored in `shopify_catalog_products` (Flyway migration **V10**), while the modern workspace snapshot uses **V11**; earlier migrations **V1–V9** define the initial products, supplier, lead, wheel configuration and quote backend structures.
 
 See [Shopify CSV import guide](docs/SHOPIFY_CSV_IMPORT.md).
 
@@ -154,7 +171,7 @@ Open an **Approved** quote and select **Create order**, or open **Orders → New
 
 Orders have a progress timeline, independent **Payment / Production / Delivery** statuses, supplier, carrier, tracking number, internal notes and a timestamped change history. After the seller confirms **Paid** and **Delivered**, an order can be marked **Completed** and becomes read-only. The source quote is protected from editing or deletion after order creation.
 
-The feature is implemented as a **localStorage-backed frontend MVP**, consistent with the current modern Quotes interface. It does not automatically collect payments, communicate with suppliers, verify tracking or store orders in PostgreSQL.
+The Orders feature uses the **PostgreSQL-backed workspace snapshot** when running on localhost, with localStorage fallback. It does not automatically collect payments, communicate with suppliers or verify tracking.
 
 Details: [Orders tracking guide](docs/ORDERS_TRACKING.md).
 
@@ -174,19 +191,19 @@ See [demo runbook](docs/DEMO_RUNBOOK.md).
 
 **Not yet production-ready.** Priority work includes:
 
-1. **Unify persistence:** move modern workspace inquiries, customers, quotes and orders from localStorage to secured PostgreSQL APIs.
+1. **Normalize and secure persistence:** replace the single-user JSONB workspace snapshot with relational customer/inquiry/quote/order tables and authenticated APIs before a multi-user deployment.
 2. **Customer-facing sharing deployment:** host the read-only multi-wheel selection page on a public HTTPS address.
-3. **Product recommendation assistant:** let the AI consult imported models as suggestions, with seller review and explicit fitment verification.
+3. **Catalog matching:** keyword shortlist from a saved inquiry to real imported storefront products is implemented. More sophisticated AI ranking and verified vehicle fitment remain future work.
 4. **Commercial pricing validation:** separately configure supplier quotes, unit/set pricing and freight rather than relying on storefront listed prices.
 5. **Security:** authentication, role-based access, restricted imports, API rate limiting, input validation, privacy and logging before remote deployment.
 6. **QA:** run Java tests, exercise Flyway migrations and end-to-end CSV upload, and test interactions on Safari/mobile plus printed proposals. Syntax checks alone do not establish runtime correctness.
 7. **Optional Shopify Admin API sync** after authorization and security work; current implementation is manual CSV-based.
 
-**Not within the current MVP:** inventory management, payments, manufacturing tracking, shipping operations, automatic messaging or guaranteed compatibility matching.
+**Not within the current MVP:** inventory management, payment processing, automated manufacturing/shipping integrations, automatic messaging or guaranteed compatibility matching.
 
 ## Verification and project status
 
-This README documents the features **present in the `docs/readme-current-features` development branch and its parent feature branches**. It does **not** imply they have all been merged into `main` or tested end-to-end.
+This README documents features **present in the `feature/mvp-completion-integration` development branch and its ancestor feature branches**. It does **not** imply they have all been merged into `main` or tested end-to-end.
 
 - Workspace JavaScript has passed syntax checks during development; some interactive changes still need live browser verification.
 - The full Shopify import, Java backend and external sharing workflow require local smoke tests.
