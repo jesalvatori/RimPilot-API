@@ -28,7 +28,7 @@ The importer groups image and variant rows by **Handle**, creates or updates eac
 - **Do not commit real store CSV exports, private supplier tables, proprietary costs or API credentials to public GitHub**. Upload the CSV locally from the browser.
 - Imported listed prices **are not automatically mapped to per-wheel or set-of-four selling prices**. The import records them separately with a review note. Variants and image URLs are retained as JSON fields for later review.
 - Export prices might be zero, anomalous or a total for a whole set. The importer does not invent dimensions, fitment, supplier costs or margins.
-- The visible **Manual / sample products** section continues to store sample data in `localStorage`. Imported products are stored in **PostgreSQL**, not in browser storage.
+- The visible **Manual / sample products** section now synchronizes manual/sample catalog data in the **V11 workspace snapshot** with localStorage as a fallback. Imported Shopify products are stored separately in **PostgreSQL V10**, not in browser storage.
 - The **copy customer-facing link** button allows the seller to share a model with the customer before a quote. The AI recommendation engine does **not** yet automatically match requests against these imported models.
 - Keep the backend bound to localhost for this prototype. Before deployment, add authentication/authorization to the import endpoint and broader API.
 - The storefront pictures are loaded from Shopify's public CDN. They require an internet connection.
