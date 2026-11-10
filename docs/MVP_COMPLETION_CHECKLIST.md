@@ -29,8 +29,8 @@ This document reflects the `feature/mvp-completion-integration` feature branch.
 - [ ] Validate the quote workflow using quantities 1, 4 and 5 and confirm seller-only costs never appear in customer printouts
 - [ ] Create Orders from approved Quotes, test duplicate prevention, missing supplier, production/shipment sequence, completion and refresh
 - [ ] Test customer wheel selection preview, Safari/iPhone responsive layout, keyboard access, printable PDF and error states
-- [ ] Verify no real customer PII, store CSV, API key or supplier cost sheet is committed to GitHub
-- [ ] Review PR and merge into `main` only after the above checks pass
+- [ ] Verify no real customer PII, store CSV, API key or supplier cost sheet is committed to GitHub; the current repo is private, and publication would require separate review
+- [ ] Check GitHub Actions configuration/billing: the new CI workflow currently reports `startup_failure` before jobs run; it has **not** validated Java/Node builds\n- [ ] Review PR and merge into `main` only after the above checks pass
 
 ## Not included in this local MVP
 
