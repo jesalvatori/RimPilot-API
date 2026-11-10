@@ -203,7 +203,7 @@ See [demo runbook](docs/DEMO_RUNBOOK.md).
 
 ## Verification and project status
 
-This README documents features **present in the `feature/mvp-completion-integration` development branch and its ancestor feature branches**. It does **not** imply they have all been merged into `main` or tested end-to-end.
+**Repository visibility:** This GitHub repository is currently private. To show the code to recruiters, invite the intended reviewers or prepare a separately reviewed public portfolio version. Do not make the repo public while it contains real business data or secrets.\n\nThis README documents features **present in the `feature/mvp-completion-integration` development branch and its ancestor feature branches**. It does **not** imply they have all been merged into `main` or tested end-to-end.
 
 - Workspace JavaScript has passed syntax checks during development; some interactive changes still need live browser verification.
 - The full Shopify import, Java backend and external sharing workflow require local smoke tests.
@@ -212,7 +212,7 @@ This README documents features **present in the `feature/mvp-completion-integrat
 
 ## Security and repository hygiene
 
-This public repository should contain **code, sample data and documentation**, not original store exports, private cost spreadsheets, actual customer records or API keys. The originating business is intentionally not named or linked in project-facing documentation.
+This repository should contain **code, sample data and documentation**, not original store exports, private cost spreadsheets, actual customer records or API keys. The originating business is intentionally not named or linked in project-facing documentation.
 
 ## Technology stack
 
