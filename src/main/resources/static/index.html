@@ -114,7 +114,72 @@
     if(!Number.isInteger(db.counters.order))db.counters.order=db.orders.length;
     let page='overview',search='',filter='all',quoteDraft=null,returnFocus=null;
     function toast(message){const n=document.createElement('div');n.className='toast';n.textContent=message;$('#toasts').append(n);setTimeout(()=>n.remove(),5000);}
-    function save(){try{localStorage.setItem(STORAGE,JSON.stringify(db));}catch{toast('Browser storage is unavailable. Changes last for this session only.');}}
+    // PostgreSQL-backed single-user workspace, with localStorage as a temporary offline cache.
+    // Concurrent tabs cannot overwrite server state silently (optimistic version checks).
+    let remoteWorkspaceReady=false,workspaceVersion=0,workspaceDirty=false,workspaceSaving=false,workspaceConflict=false,localChangedBeforeLoad=false;
+    async function loadWorkspaceFromApi(){
+      try{
+        const res=await fetch('/api/workspace',{headers:{Accept:'application/json'}});
+        if(!res.ok&&res.status!==204)throw Error('HTTP '+res.status);
+        if(res.status===204){
+          remoteWorkspaceReady=true;
+          workspaceDirty=true;
+          await flushWorkspace();
+          return;
+        }
+        const payload=await res.json();
+        if(!payload||!payload.workspace||!Array.isArray(payload.workspace.customers)||
+           !Array.isArray(payload.workspace.inquiries)||!Array.isArray(payload.workspace.quotes)||
+           !Array.isArray(payload.workspace.orders)||!Array.isArray(payload.workspace.products)||
+           !Number.isSafeInteger(payload.version)||payload.version<1)throw Error('Invalid workspace response');
+        if(localChangedBeforeLoad){
+          workspaceConflict=true;
+          toast('Workspace data changed during loading. Refresh to load the database version before editing.');
+          return;
+        }
+        db=payload.workspace;
+        db.counters||={inquiry:db.inquiries.length,quote:db.quotes.length,order:db.orders.length};
+        workspaceVersion=payload.version;
+        remoteWorkspaceReady=true;
+        try{localStorage.setItem(STORAGE,JSON.stringify(db));}catch{}
+        render();
+        toast('Workspace loaded from PostgreSQL.');
+      }catch(error){
+        toast('PostgreSQL workspace unavailable; using local browser data. '+(error.message||''));
+      }
+    }
+    async function flushWorkspace(){
+      if(!remoteWorkspaceReady||workspaceSaving||workspaceConflict||!workspaceDirty)return;
+      workspaceSaving=true;
+      try{
+        while(workspaceDirty&&!workspaceConflict){
+          workspaceDirty=false;
+          const snapshot=JSON.stringify(db);
+          const response=await fetch('/api/workspace',{
+            method:'PUT',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({expectedVersion:workspaceVersion,workspace:JSON.parse(snapshot)})
+          });
+          if(response.status===409){
+            workspaceConflict=true;
+            toast('Another tab changed this workspace. Reload before saving again; your latest edits are still in this browser.');
+            return;
+          }
+          if(!response.ok)throw Error('HTTP '+response.status);
+          const result=await response.json();
+          workspaceVersion=result.version;
+        }
+      }catch(error){
+        workspaceDirty=true;
+        toast('Could not save to PostgreSQL. Your data remains in this browser. '+(error.message||''));
+      }finally{workspaceSaving=false;}
+    }
+    function save(){
+      try{localStorage.setItem(STORAGE,JSON.stringify(db));}
+      catch{toast('Browser storage is unavailable. Changes last for this session only.');}
+      if(!remoteWorkspaceReady){localChangedBeforeLoad=true;return;}
+      workspaceDirty=true;
+      void flushWorkspace();
+    }
     function nextNumber(type){db.counters||={inquiry:db.inquiries.length,quote:db.quotes.length};const list=type==='quote'?db.quotes:db.inquiries;do{db.counters[type]++;}while(list.some(x=>x.number===(type==='quote'?'Q-':'INQ-')+String(db.counters[type]).padStart(3,'0')));return(type==='quote'?'Q-':'INQ-')+String(db.counters[type]).padStart(3,'0');}
     const customerById=id=>db.customers.find(c=>c.id===id), quoteById=id=>db.quotes.find(q=>q.id===id), inquiryById=id=>db.inquiries.find(i=>i.id===id);
     const customerName=id=>customerById(id)?.name||'Unknown customer',vehicle=i=>[i.year,i.make,i.model,i.trim].filter(Boolean).join(' ')||'Vehicle not provided',isOpen=i=>!['Completed','Cancelled'].includes(i.status);
@@ -622,7 +687,9 @@
     closeMenu();matchMedia('(max-width:767px)').addEventListener('change',()=>closeMenu());
     $('#today').textContent=new Intl.DateTimeFormat('en',{weekday:'short',month:'short',day:'numeric'}).format(new Date());
     window.addEventListener('hashchange',()=>{const target=location.hash.slice(1);if(target!==page&&NAV.some(n=>n[0]===target))navigate(target);});window.addEventListener('afterprint',()=>$('#printArea').replaceChildren());
-    const initial=location.hash.slice(1);if(NAV.some(n=>n[0]===initial))page=initial;render();if(page==='catalog')loadShopifyCatalog();if(!storageAvailable)toast('Browser storage is unavailable. Demo data is available for this session.');
+    const initial=location.hash.slice(1);if(NAV.some(n=>n[0]===initial))page=initial;render();if(page==='catalog')loadShopifyCatalog();
+    if(typeof fetch==='function')void loadWorkspaceFromApi();
+    if(!storageAvailable)toast('Browser storage is unavailable. Demo data is available for this session.');
   </script>
 </body>
 </html>
