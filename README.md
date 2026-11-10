@@ -34,12 +34,13 @@ The diagram illustrates the **intended seller workflow**. The catalog selection,
 | **Real AI analysis** | `POST /api/ai/analyze` extracts vehicle and wheel requirements, flags missing details and suggests an English reply | OpenAI API key and credits required; no automatic messages or invented facts |
 | **Customers** | Contact records, country/dialing-code selection, customer matching by name/email during intake, linked history, archive/edit, clickable rows | Saved in browser `localStorage` |
 | **Quotes** | Drafts, status updates, unit/set-of-four logic, remaining individual wheels, validity, currency, discount, freight, internal cost/margin view, printable customer-facing layout | Quote rows open details; actual pricing/fitment requires seller confirmation; prototype quote records use `localStorage` |
+| **Orders** | After quote approval: create one order, track separate payment/production/delivery statuses, supplier, carrier and tracking, activity history and completion after payment and receipt | Stored in browser `localStorage`; no automatic payment or shipment integration |
 | **Catalog — sample** | Manual products, sample pricing, searchable cards and product detail/edit view | Illustrative localStorage data, separate from the imported catalog |
 | **Catalog — Shopify** | Import official **Shopify Products CSV**, consolidate rows by handle, store names/descriptions/images/variants/links and show real wheel photos | Imported metadata persists in PostgreSQL; **manual import, not live Shopify sync** |
 | **Multi-wheel selection** | Select up to **12 active imported products**, review/remove choices, preview a public-facing presentation and copy one link | A customer-accessible link requires deployment of the standalone public HTTPS selection page |
 | **Separate API workspace** | Legacy `demo.html` accesses various Java REST endpoints, persisted leads, matching configurations and reviewed quote operations | Older UI; not the same data store as the polished `index.html` |
 
-**UI:** English-language responsive workspace with Overview, Inquiries, Quotes, Customers and Catalog, light/dark appearance, search and filters. Inquiries, Customers, Quotes and Catalog cards/rows can be opened by clicking them; edit controls are in their detail views.
+**UI:** English-language responsive workspace with Overview, Inquiries, Quotes, Orders, Customers and Catalog, light/dark appearance, search and filters. Inquiries, Customers, Quotes and Catalog cards/rows can be opened by clicking them; edit controls are in their detail views.
 
 ### Architecture and data ownership
 
@@ -47,7 +48,7 @@ There are **two different persistence layers** in this prototype. They must not 
 
 | Component | Data source |
 | --- | --- |
-| `/index.html`: demo inquiries, customers, quotes, manually entered catalog items | Browser `localStorage` |
+| `/index.html`: demo inquiries, customers, quotes, orders, manually entered catalog items | Browser `localStorage` |
 | `/index.html`: **Analyze message with AI** | Real Java endpoint → OpenAI API |
 | `/index.html`: **Imported storefront wheel catalog** | Java API → PostgreSQL |
 | `/demo.html`: supported legacy lead/configuration/quote workflows | Java API → PostgreSQL |
@@ -147,6 +148,16 @@ See [multi-wheel sharing guide](docs/SHARE_WHEEL_SELECTION.md).
 - The system **does not verify physical wheel fitment** or guarantee that a configured wheel is suitable for a given vehicle.
 - No actual messages are sent when marking a quote as sent; those actions are recorded/simulated in the prototype.
 
+## Orders — tracking after quote acceptance
+
+Open an **Approved** quote and select **Create order**, or open **Orders → New order**. Each quote creates at most one linked order with a snapshot of the customer, approved total, currency and wheel items.
+
+Orders have a progress timeline, independent **Payment / Production / Delivery** statuses, supplier, carrier, tracking number, internal notes and a timestamped change history. After the seller confirms **Paid** and **Delivered**, an order can be marked **Completed** and becomes read-only. The source quote is protected from editing or deletion after order creation.
+
+The feature is implemented as a **localStorage-backed frontend MVP**, consistent with the current modern Quotes interface. It does not automatically collect payments, communicate with suppliers, verify tracking or store orders in PostgreSQL.
+
+Details: [Orders tracking guide](docs/ORDERS_TRACKING.md).
+
 ## Existing automation research
 
 The repository also contains **n8n workflow examples** for mocked intake and real OpenAI extraction. They are separate prototypes, not proof of a working inbound Instagram/WhatsApp/email integration.
@@ -163,7 +174,7 @@ See [demo runbook](docs/DEMO_RUNBOOK.md).
 
 **Not yet production-ready.** Priority work includes:
 
-1. **Unify persistence:** move modern workspace inquiries, customers and quotes from localStorage to secured PostgreSQL APIs.
+1. **Unify persistence:** move modern workspace inquiries, customers, quotes and orders from localStorage to secured PostgreSQL APIs.
 2. **Customer-facing sharing deployment:** host the read-only multi-wheel selection page on a public HTTPS address.
 3. **Product recommendation assistant:** let the AI consult imported models as suggestions, with seller review and explicit fitment verification.
 4. **Commercial pricing validation:** separately configure supplier quotes, unit/set pricing and freight rather than relying on storefront listed prices.
