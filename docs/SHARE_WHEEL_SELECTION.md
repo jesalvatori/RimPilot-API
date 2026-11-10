@@ -19,7 +19,7 @@ The page displays photos and an **Open original product** link for each model, w
 
 ## Publishing with GitHub Pages (optional, once the feature is merged)
 
-A standalone copy of the customer page is prepared at `docs/wheel-selection.html` for static hosting.
+A standalone copy of the customer page is prepared at `docs/wheel-selection.html` for static hosting. **The current RimPilot-API repository is private.** Availability of GitHub Pages from private repositories depends on GitHub account/repository settings. A separate public static-only host is an alternative; do not publish the internal Java application or customer database.
 
 1. Merge the tested feature branch into your GitHub repository's default branch. The Pages source can only publish files from the branch you select.
 2. In the GitHub repository, open **Settings → Pages**.
