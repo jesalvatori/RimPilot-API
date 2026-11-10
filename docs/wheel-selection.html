@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Wheel selection</title>
+  <style>
+    :root{color-scheme:light;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--ink:#182338;--muted:#64748b;--line:#e4eaf2;--blue:#245ee9}
+    *{box-sizing:border-box}body{margin:0;background:#f5f7fc;color:var(--ink)}header{background:white;border-bottom:1px solid var(--line);padding:25px max(20px,calc((100% - 1100px)/2))}
+    main{max-width:1100px;margin:auto;padding:36px 20px 60px}.brand{font-size:23px;font-weight:800;color:var(--blue)}.brand span{color:var(--ink)}
+    h1{font-size:clamp(25px,4vw,39px);margin:8px 0 10px}p{line-height:1.55}p.muted,.muted{color:var(--muted)}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:20px;margin:26px 0}
+    .card{background:white;border:1px solid var(--line);border-radius:14px;overflow:hidden}.media{height:240px;background:#f0f3f8;display:flex;align-items:center;justify-content:center}
+    .media img{max-width:100%;max-height:100%;object-fit:contain}.body{padding:18px}.body h2{font-size:17px;margin:0 0 12px}
+    .button{display:inline-flex;border:1px solid var(--blue);border-radius:9px;padding:10px 14px;text-decoration:none;font-size:13px;font-weight:650;color:white;background:var(--blue)}
+    .button:hover{background:#194dd2}.note{font-size:13px;color:var(--muted);margin-top:22px}
+    #error{background:#fff;border:1px solid var(--line);padding:20px;border-radius:12px}
+  </style>
+</head>
+<body>
+  <header><div class="brand">Rim<span>Pilot</span>.</div></header>
+  <main>
+    <p class="muted">Selected wheel designs</p>
+    <h1>Explore your wheel options</h1>
+    <p class="muted">A curated selection of wheel designs. Open any model to view its original product listing.</p>
+    <div id="error" hidden role="alert"></div>
+    <div class="grid" id="wheels"></div>
+    <p class="note">Designs are presented for comparison only. Final pricing, available specifications, fitment and lead time require confirmation with the seller. No purchase or reservation is made through this page.</p>
+  </main>
+  <script>
+    'use strict';
+    const root=document.getElementById('wheels'),error=document.getElementById('error');
+    function fail(message){error.textContent=message;error.hidden=false;}
+    function add(tag,className,text,parent){const el=document.createElement(tag);if(className)el.className=className;if(text)el.textContent=text;parent.appendChild(el);return el;}
+    function isProductUrl(value){try{const u=new URL(value);return u.protocol==='https:'&&u.username===''&&u.password===''&&/\/products\/[a-zA-Z0-9_-]+\/?$/.test(u.pathname)}catch{return false}}
+    function isImageUrl(value){try{const u=new URL(value);return u.protocol==='https:'&&(u.hostname==='cdn.shopify.com'||u.hostname.endsWith('.shopify.com'))}catch{return false}}
+    try{
+      const fragment=new URLSearchParams(location.hash.slice(1)).get('selection');
+      if(!fragment||fragment.length>24000)throw Error('Invalid selection link.');
+      const base64=fragment.replace(/-/g,'+').replace(/_/g,'/');
+      const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+      const data=JSON.parse(new TextDecoder().decode(bytes));
+      if(!Array.isArray(data)||data.length<1||data.length>12)throw Error('This selection is not valid.');
+      let shown=0;
+      for(const item of data){
+        if(!item||typeof item.title!=='string'||item.title.length>300||!isProductUrl(item.url))continue;
+        const card=add('article','card','',root);
+        const media=add('div','media','',card);
+        if(typeof item.image==='string'&&isImageUrl(item.image)){
+          const img=document.createElement('img');img.src=item.image;img.alt='Photo of '+item.title;img.loading='lazy';img.referrerPolicy='no-referrer';media.appendChild(img);
+        }else add('span','muted','Product image unavailable',media);
+        const body=add('div','body','',card);add('h2','',item.title,body);
+        const link=add('a','button','View original product',body);link.href=item.url;link.target='_blank';link.rel='noopener noreferrer';
+        shown++;
+      }
+      if(!shown)throw Error('No valid wheels were found in this link.');
+    }catch(e){root.replaceChildren();fail('This selection link is invalid or incomplete. Please request a new link from the seller.');}
+  </script>
+</body>
+</html>
