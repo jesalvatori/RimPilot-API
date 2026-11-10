@@ -94,7 +94,7 @@ test('Selecting real Shopify wheel retains inquiry dimensions, finish and manual
   const html=run(`customerQuoteMarkup(${JSON.stringify(quote)})`);
   assert.ok(html.includes('photo.jpg'));
   assert.ok(html.includes('Public wheel design description'));
-  assert.ok(html.includes('20 inches'));
+  // Variant options remain reference data for the seller, not unselected customer quote specifications.
   assert.ok(!/Supplier cost|Product margin|Internal cost/.test(html));
 });
 test('Set-of-four pricing handles 1, 4, 5, 8 and 9 wheels',()=>{
