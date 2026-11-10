@@ -51,7 +51,7 @@
     </div>
   </aside>
   <div id="app">
-    <header id="topbar"><div class="flex items-center gap-3"><button id="openMenu" class="btn icon-btn" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar"><i data-lucide="menu"></i></button><div class="text-xs muted">Workspace <span class="mx-2 opacity-50">/</span> <span id="breadcrumb" class="font-semibold" style="color:var(--text)">Overview</span></div></div><div class="flex items-center gap-3"><span class="hidden sm:inline text-xs muted" id="today"></span><span class="badge tone-blue">Local demo</span></div></header>
+    <header id="topbar"><div class="flex items-center gap-3"><button id="openMenu" class="btn icon-btn" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar"><i data-lucide="menu"></i></button><div class="text-xs muted">Workspace <span class="mx-2 opacity-50">/</span> <span id="breadcrumb" class="font-semibold" style="color:var(--text)">Overview</span></div></div><div class="flex items-center gap-3"><span class="hidden sm:inline text-xs muted" id="today"></span><span id="workspaceSyncStatus" class="badge tone-blue">Loading workspace…</span></div></header>
     <main id="main" tabindex="-1"></main>
     <footer class="px-5 md:px-10 py-6 text-xs muted flex flex-wrap justify-between gap-2"><span>RimPilot</span><span>Local demo</span></footer>
   </div>
@@ -114,7 +114,94 @@
     if(!Number.isInteger(db.counters.order))db.counters.order=db.orders.length;
     let page='overview',search='',filter='all',quoteDraft=null,returnFocus=null;
     function toast(message){const n=document.createElement('div');n.className='toast';n.textContent=message;$('#toasts').append(n);setTimeout(()=>n.remove(),5000);}
-    function save(){try{localStorage.setItem(STORAGE,JSON.stringify(db));}catch{toast('Browser storage is unavailable. Changes last for this session only.');}}
+    // PostgreSQL-backed single-user workspace, with localStorage as a temporary offline cache.
+    // Concurrent tabs cannot overwrite server state silently (optimistic version checks).
+    let remoteWorkspaceReady=false,workspaceVersion=0,workspaceDirty=false,workspaceSaving=false,workspaceConflict=false,localChangedBeforeLoad=false;
+    const UNSYNCED_KEY=STORAGE+'-unsynced';
+    function syncStatus(message){const el=$('#workspaceSyncStatus');if(el)el.textContent=message;}
+    async function loadWorkspaceFromApi(){
+      try{
+        const res=await fetch('/api/workspace',{headers:{Accept:'application/json'}});
+        if(!res.ok&&res.status!==204)throw Error('HTTP '+res.status);
+        if(res.status===204){
+          remoteWorkspaceReady=true;
+          syncStatus('Initializing database…');
+          workspaceDirty=true;
+          await flushWorkspace();
+          return;
+        }
+        const payload=await res.json();
+        if(!payload||!payload.workspace||!Array.isArray(payload.workspace.customers)||
+           !Array.isArray(payload.workspace.inquiries)||!Array.isArray(payload.workspace.quotes)||
+           !Array.isArray(payload.workspace.orders)||!Array.isArray(payload.workspace.products)||
+           !Number.isSafeInteger(payload.version)||payload.version<1)throw Error('Invalid workspace response');
+        if(localChangedBeforeLoad){
+          workspaceConflict=true;
+          syncStatus('Sync paused');
+          toast('Local edits occurred during database loading. Your browser copy was kept. Refresh to reconcile before further edits.');
+          return;
+        }
+        let unsynced=false;
+        try{unsynced=localStorage.getItem(UNSYNCED_KEY)==='true';}catch{}
+        if(unsynced){
+          // Never silently discard data saved while the database was unreachable.
+          if(!confirm('This browser has unsynced local edits. Press OK to load the DATABASE copy (a browser backup will be retained). Press Cancel to keep the LOCAL copy without overwriting the database.')){
+            workspaceConflict=true;
+            syncStatus('Local edits only');
+            toast('Local data retained. Database syncing paused to avoid overwriting changes.');
+            return;
+          }
+        }
+        try{localStorage.setItem(STORAGE+'-last-browser-backup',JSON.stringify(db));}catch{}
+        db=payload.workspace;
+        db.counters||={inquiry:db.inquiries.length,quote:db.quotes.length,order:db.orders.length};
+        workspaceVersion=payload.version;
+        remoteWorkspaceReady=true;
+        try{localStorage.setItem(STORAGE,JSON.stringify(db));localStorage.removeItem?.(UNSYNCED_KEY);}catch{}
+        syncStatus('PostgreSQL connected');
+        render();
+        toast('Workspace loaded from PostgreSQL.');
+       }catch(error){
+        syncStatus('Browser data only');
+        toast('PostgreSQL workspace unavailable; using local browser data. '+(error.message||''));
+      }
+    }
+    async function flushWorkspace(){
+      if(!remoteWorkspaceReady||workspaceSaving||workspaceConflict||!workspaceDirty)return;
+      workspaceSaving=true;
+      try{
+        while(workspaceDirty&&!workspaceConflict){
+          workspaceDirty=false;
+          const snapshot=JSON.stringify(db);
+          const response=await fetch('/api/workspace',{
+            method:'PUT',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({expectedVersion:workspaceVersion,workspace:JSON.parse(snapshot)})
+          });
+          if(response.status===409){
+            workspaceConflict=true;
+            syncStatus('Sync conflict');
+            toast('Another tab changed this workspace. Reload before saving again; your latest edits are still in this browser.');
+            return;
+          }
+          if(!response.ok)throw Error('HTTP '+response.status);
+          const result=await response.json();
+          workspaceVersion=result.version;
+          if(!workspaceDirty){try{localStorage.removeItem?.(UNSYNCED_KEY);}catch{}}
+          syncStatus('Saved to PostgreSQL');
+        }
+      }catch(error){
+        workspaceDirty=true;
+        syncStatus('Unsynced browser copy');
+        toast('Could not save to PostgreSQL. Your data remains in this browser. '+(error.message||''));
+      }finally{workspaceSaving=false;}
+    }
+    function save(){
+      try{localStorage.setItem(STORAGE,JSON.stringify(db));localStorage.setItem(UNSYNCED_KEY,'true');}
+      catch{toast('Browser storage is unavailable. Changes last for this session only.');}
+      if(!remoteWorkspaceReady){localChangedBeforeLoad=true;return;}
+      workspaceDirty=true;
+      void flushWorkspace();
+    }
     function nextNumber(type){db.counters||={inquiry:db.inquiries.length,quote:db.quotes.length};const list=type==='quote'?db.quotes:db.inquiries;do{db.counters[type]++;}while(list.some(x=>x.number===(type==='quote'?'Q-':'INQ-')+String(db.counters[type]).padStart(3,'0')));return(type==='quote'?'Q-':'INQ-')+String(db.counters[type]).padStart(3,'0');}
     const customerById=id=>db.customers.find(c=>c.id===id), quoteById=id=>db.quotes.find(q=>q.id===id), inquiryById=id=>db.inquiries.find(i=>i.id===id);
     const customerName=id=>customerById(id)?.name||'Unknown customer',vehicle=i=>[i.year,i.make,i.model,i.trim].filter(Boolean).join(' ')||'Vehicle not provided',isOpen=i=>!['Completed','Cancelled'].includes(i.status);
@@ -476,11 +563,48 @@
         if(analyzeBtn){analyzeBtn.disabled=false;analyzeBtn.innerHTML=icon('sparkles')+' Analyze message with AI';icons();}
       }
     }
+    function modelSuggestionsForInquiry(i){
+      const active=shopifyProducts.filter(p=>p.status==='active');
+      if(!active.length)return [];
+      const desired=String(i.desired||'').toLowerCase().trim();
+      const finish=String(i.finish||'').toLowerCase().trim();
+      const diameter=String(i.diameter||'').trim();
+      const words=[...new Set((desired+' '+finish).split(/[^a-z0-9]+/).filter(w=>w.length>=3))].slice(0,12);
+      const ranked=active.map(p=>{
+        const name=String(p.title||'').toLowerCase(),description=String(p.description||'').toLowerCase();
+        const score=words.reduce((n,w)=>n+(name.includes(w)?4:description.includes(w)?1:0),0)
+           +(diameter&&new RegExp('(^|[^0-9])'+diameter.replace(/[^0-9]/g,'')+'([^0-9]|$)').test(name)?1:0);
+        return {product:p,score};
+      }).sort((a,b)=>b.score-a.score||a.product.title.localeCompare(b.product.title));
+      // Do not invent a match for an unrecognized style/technical parameter.
+      return words.length||diameter?ranked.filter(x=>x.score>0).slice(0,12).map(x=>x.product):[];
+    }
+    async function showInquiryCatalogSuggestions(id){
+      const i=inquiryById(id);if(!i)return;
+      if(!shopifyCatalogLoaded){
+        await loadShopifyCatalog(true);
+        if(!shopifyCatalogLoaded)return toast('Import or load the Shopify catalog first.');
+      }
+      const candidates=modelSuggestionsForInquiry(i);
+      openModal('Catalog suggestions · '+i.number,`
+        <p class="text-sm muted mb-4">These are keyword-based candidates from the real imported catalog, not verified fitment matches. The vehicle, bolt pattern, offset, availability and prices still require checking with the supplier.</p>
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <span class="text-xs muted">Search terms: ${E([i.desired,i.finish,i.diameter?i.diameter+' inch':''].filter(Boolean).join(' · ')||'none provided')}</span>
+          ${action('Back to inquiry','view-inquiry',id)}
+        </div>
+        ${candidates.length?candidates.map(p=>`<div class="surface p-3 flex gap-3 items-center mb-3">
+          ${/^https:\/\/cdn\.shopify\.com\//i.test(p.imageUrl||'')?`<img class="w-20 h-20 object-contain rounded-lg" src="${E(p.imageUrl)}" alt="${E(p.title)}" loading="lazy">`:''}
+          <div class="flex-1 min-w-0"><div class="font-semibold text-sm">${E(p.title)}</div><div class="text-xs muted mt-1">Candidate — seller review required</div></div>
+          ${action('Review','view-storefront-product',p.handle)}
+        </div>`).join(''):'<div class="notice">No matching catalog keywords were found. Review the catalog manually or ask the customer which styles they prefer.</div>'}
+        <div class="flex gap-2 mt-4">${action('Open catalog','navigate-to-catalog')}</div>
+      `);
+    }
     function inquiryView(id){const i=inquiryById(id);if(!i)return;const c=customerById(i.customerId),gaps=missing(i),qs=db.quotes.filter(q=>q.inquiryId===id);openModal(i.number,`
       <div class="flex flex-wrap items-center justify-between gap-3 mb-6">${badge(i.status)}<span class="text-xs muted">Received ${dateText(i.createdAt)}</span></div><button class="link text-lg" data-action="view-customer" data-id="${E(i.customerId)}">${E(c?.name)}</button><p class="text-sm muted mt-2 mb-6">${E(vehicle(i))}</p><section class="surface p-5 mb-5"><h3 class="section-title mb-3">Customer request</h3><p class="text-sm leading-relaxed whitespace-pre-wrap">${E(i.description)}</p></section>
       <dl class="grid grid-cols-2 gap-5 text-sm mb-6">${[['Wheel model',i.desired],['Quantity',i.quantity],['Diameter',i.diameter],['Width',i.width],['Bolt pattern',i.bolt],['Offset',i.offset],['Finish',i.finish],['Destination',[c?.city,country(c?.country)?.name].filter(Boolean).join(', ')]].map(([k,v])=>`<div><dt class="text-xs muted mb-1">${k}</dt><dd>${E(v||'Not provided')}</dd></div>`).join('')}</dl>
       ${i.aiSuggestedReply?`<section class="surface p-4 mb-5"><h3 class="section-title mb-2">AI-suggested reply · review before sending</h3><p class="text-sm whitespace-pre-wrap">${E(i.aiSuggestedReply)}</p><p class="text-xs muted mt-2">No message has been sent automatically.</p></section>`:''}${gaps.length?`<div class="notice mb-5"><strong>Information to confirm</strong><p class="mt-1">${E(gaps.join(' · '))}</p></div>`:''}${i.notes?`<section class="mb-6"><h3 class="section-title mb-2">Internal notes</h3><p class="text-sm whitespace-pre-wrap">${E(i.notes)}</p></section>`:''}
-      <div class="flex flex-wrap gap-2 mb-6"><button class="btn btn-primary" data-action="inquiry-quote" data-id="${E(id)}">${icon('plus')} Create quote</button>${action('Edit','edit-inquiry',id,'pencil')}${i.status!=='Completed'?action('Mark completed','complete-inquiry',id,'check'):action('Reopen','reopen-inquiry',id)}${action('Delete','delete-inquiry',id,'trash-2')}</div>
+      <div class="flex flex-wrap gap-2 mb-6"><button class="btn btn-primary" data-action="inquiry-quote" data-id="${E(id)}">${icon('plus')} Create quote</button>${action('Find catalog options','inquiry-catalog',id,'search')}${action('Edit','edit-inquiry',id,'pencil')}${i.status!=='Completed'?action('Mark completed','complete-inquiry',id,'check'):action('Reopen','reopen-inquiry',id)}${action('Delete','delete-inquiry',id,'trash-2')}</div>
       <h3 class="section-title mb-3">Linked quotes · ${qs.length}</h3>${qs.map(q=>`<button class="surface w-full p-4 mb-2 flex items-center justify-between text-left gap-3" data-action="view-quote" data-id="${E(q.id)}"><div class="text-sm font-semibold">${E(q.number)} <span class="muted font-normal ml-2">${money(totals(q).total,q.currency)}</span></div>${badge(quoteStatus(q))}</button>`).join('')||'<p class="text-sm muted">No quotes created yet.</p>'}`);}
     function quoteEditor(id='',inquiryId=''){
       const saved=quoteById(id),i=inquiryById(inquiryId);
@@ -517,6 +641,8 @@
     document.addEventListener('click',event=>{
       const b=event.target.closest('[data-action]');if(!b)return;const a=b.dataset.action,id=b.dataset.id;
       if(a==='navigate')return navigate(b.dataset.page,b.dataset.filter||'all');if(a==='close-modal')return closeModal();
+      if(a==='inquiry-catalog')return showInquiryCatalogSuggestions(id);
+      if(a==='navigate-to-catalog'){closeModal();navigate('catalog');return;}
       if(a==='new-inquiry')return inquiryEditor();if(a==='edit-inquiry')return inquiryEditor(id);if(a==='view-inquiry')return inquiryView(id);if(a==='customer-inquiry')return inquiryEditor('',id);
       if(a==='new-customer')return customerEditor();if(a==='edit-customer')return customerEditor(id);if(a==='view-customer')return customerHistory(id);if(a==='remove-customer')return removeCustomer(id);
       if(a==='wheel-select-container')return;
@@ -622,7 +748,9 @@
     closeMenu();matchMedia('(max-width:767px)').addEventListener('change',()=>closeMenu());
     $('#today').textContent=new Intl.DateTimeFormat('en',{weekday:'short',month:'short',day:'numeric'}).format(new Date());
     window.addEventListener('hashchange',()=>{const target=location.hash.slice(1);if(target!==page&&NAV.some(n=>n[0]===target))navigate(target);});window.addEventListener('afterprint',()=>$('#printArea').replaceChildren());
-    const initial=location.hash.slice(1);if(NAV.some(n=>n[0]===initial))page=initial;render();if(page==='catalog')loadShopifyCatalog();if(!storageAvailable)toast('Browser storage is unavailable. Demo data is available for this session.');
+    const initial=location.hash.slice(1);if(NAV.some(n=>n[0]===initial))page=initial;render();if(page==='catalog')loadShopifyCatalog();
+    if(typeof fetch==='function')void loadWorkspaceFromApi();
+    if(!storageAvailable)toast('Browser storage is unavailable. Demo data is available for this session.');
   </script>
 </body>
 </html>

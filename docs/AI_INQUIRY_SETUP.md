@@ -1,6 +1,6 @@
 # RimPilot — AI inquiry analysis (local development)
 
-The polished `src/main/resources/static/index.html` prototype uses browser `localStorage` for its demo customer/inquiry/quote records. The **Analyze message with AI** action alone calls the real **Java backend**, which forwards the text to the OpenAI API and returns structured fields for seller review.
+The polished `src/main/resources/static/index.html` prototype now uses the localhost PostgreSQL workspace snapshot API (V11) for customer/inquiry/quote/order records, retaining browser `localStorage` as a fallback. The **Analyze message with AI** action alone calls the real **Java backend**, which forwards the text to the OpenAI API and returns structured fields for seller review.
 
 ## Requirements
 
@@ -40,5 +40,5 @@ Open **http://localhost:8081/index.html** when running on 8081.
 - Does not calculate a selling price, verify fitment, check supplier inventory, or save an inquiry into PostgreSQL.
 - Seller-entered values are not overwritten by extracted values.
 - The customer message is sent from the local server to OpenAI; test with fictitious content until privacy and retention requirements are addressed.
-- The browser prototype still stores customer, inquiry and quote records in localStorage. Migration to database persistence is a separate task.
+- The modern workspace now synchronizes its customer, inquiry, quote and order collections through the local-only `GET/PUT /api/workspace` PostgreSQL snapshot API. This is not normalized multi-user database CRUD.
 - To confirm the server is actually running, check the terminal for `Tomcat started on port 8080`. A local HTML file cannot use the AI endpoint.

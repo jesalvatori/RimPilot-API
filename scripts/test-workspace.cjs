@@ -39,6 +39,9 @@ const context = vm.createContext({
   FormData:class{constructor(form){this.values=form.values;}get(k){return this.values[k]??null;}}
 });
 const run = code => vm.runInContext(code,context);
+// The Orders module is a separate script loaded before index.html's inline workspace.
+const ordersScript=fs.readFileSync(path.join(__dirname,'../src/main/resources/static/orders.js'),'utf8');
+vm.runInContext(ordersScript,context);
 vm.runInContext(appScript,context);
 function form(id,values,recordId='') {
   const f={id,values,dataset:{id:recordId},elements:{},reportValidity:()=>true};
@@ -50,8 +53,8 @@ function click(action,id=''){const b={dataset:{action,id}};handlers.get('click')
 let checks=0;
 function test(name,fn){fn();checks++;console.log('PASS',name);}
 
-test('All five sections render and seed metrics match the pipeline',()=>{
-  for(const name of ['overview','inquiries','quotes','customers','catalog'])assert.ok(run(`${name}()`).length>200);
+test('All six sections render and seed metrics match the pipeline',()=>{
+  for(const name of ['overview','inquiries','quotes','orders','customers','catalog'])assert.ok(run(`${name}()`).length>200);
   assert.equal(run('db.inquiries.filter(isOpen).length'),3);
   assert.ok(run('overview()').includes('data-filter="Awaiting approval"'));
 });
@@ -126,7 +129,7 @@ test('Linked customer archive and inquiry deletion preserve quotes',()=>{
 });
 test('Browser storage contains all saved entities and counters',()=>{
   const saved=JSON.parse(storage.get('rimpilot-workspace-v1'));
-  assert.equal(saved.version,1);assert.equal(saved.quotes[0].status,'Approved');
+  assert.equal(saved.version,1);assert.equal(saved.quotes[0].status,'Approved');assert.ok(Array.isArray(saved.orders));
   assert.ok(saved.counters.quote>=6);assert.ok(saved.customers.some(c=>c.archived));
 });
 console.log(`${checks} checks passed. Real-browser layout and print QA remain separate.`);

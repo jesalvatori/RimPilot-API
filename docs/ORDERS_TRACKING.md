@@ -1,6 +1,6 @@
 # Orders — post-approval fulfillment tracking
 
-**Status:** Frontend MVP in `src/main/resources/static/orders.js`, linked to the existing `index.html` demo quotes. **Orders are saved in the same browser `localStorage` record as Quotes and Customers**, not in PostgreSQL. No actual payments, manufacturing requests or carrier updates are sent.
+**Status:** Frontend MVP in `src/main/resources/static/orders.js`, linked to the existing `index.html` demo quotes. **Orders, Quotes and Customers now synchronize through the local-only PostgreSQL workspace snapshot (Flyway V11), with `localStorage` retained as a fallback copy.** This is a single-user JSONB workspace bridge, not normalized production Order tables. No actual payments, manufacturing requests or carrier updates are sent.
 
 ## Workflow
 
@@ -27,7 +27,7 @@ A quote with an order cannot be deleted or edited in the modern workspace. It re
 - Does not automatically send purchase orders to suppliers
 - Does not verify factory production, shipment, tracking or receipt
 - Does not notify clients
-- Does not automatically persist to PostgreSQL: **`orders` are currently stored alongside local demo quotes**. Database-backed migration should follow when Customers/Quotes are moved to a unified backend.
+- Does not yet use normalized Orders/Customers/Quotes tables: **the local single-user workspace JSONB snapshot now persists Orders in PostgreSQL**, alongside the other workspace collections. Multi-user REST entities should be added before production.
 
 ## Manual smoke test
 

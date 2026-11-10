@@ -17,6 +17,18 @@ The public page does not require a running RimPilot backend or a database. All s
 
 The page displays photos and an **Open original product** link for each model, with a notice that fitment, customized configurations and commercial pricing require seller verification.
 
+## Publishing with GitHub Pages (optional, once the feature is merged)
+
+A standalone copy of the customer page is prepared at `docs/wheel-selection.html` for static hosting. **The current RimPilot-API repository is private.** Availability of GitHub Pages from private repositories depends on GitHub account/repository settings. A separate public static-only host is an alternative; do not publish the internal Java application or customer database.
+
+1. Merge the tested feature branch into your GitHub repository's default branch. The Pages source can only publish files from the branch you select.
+2. In the GitHub repository, open **Settings → Pages**.
+3. Under **Build and deployment**, choose **Deploy from a branch**, your default branch and the **/docs** folder; save.
+4. Open the published `wheel-selection.html` page using the Pages base URL GitHub displays. **Do not assume the URL works until Pages confirms deployment.**
+5. Paste its full HTTPS address into RimPilot's **Public selection page URL** field before copying a selection link.
+
+The published page is client-only and does not access the internal RimPilot API, database or OpenAI key. The URL fragment carries only intentionally selected public storefront metadata. GitHub Pages does **not** host the Java backend.
+
 ## Limits
 
 - This is a **single read-only curated customer web page**, not a Shopify collection, not a quote and not an automatic message.
