@@ -33,7 +33,7 @@ The diagram illustrates the **intended seller workflow**. The catalog selection,
 | **Inquiries** | Customer contact details, original message, status, missing fields, AI-generated reply draft; click a row to open details and edit | Saved through the PostgreSQL workspace snapshot API on localhost; browser cache is retained |
 | **Real AI analysis** | `POST /api/ai/analyze` extracts vehicle and wheel requirements, flags missing details and suggests an English reply | OpenAI API key and credits required; no automatic messages or invented facts |
 | **Customers** | Contact records, country/dialing-code selection, customer matching by name/email during intake, linked history, archive/edit, clickable rows | Saved through the PostgreSQL workspace snapshot API on localhost |
-| **Quotes** | Drafts, status updates, unit/set-of-four logic, remaining individual wheels, validity, currency, discount, freight, internal cost/margin view, printable customer-facing layout | Quote rows open details; actual pricing/fitment requires seller confirmation; modern quote records persist in the workspace snapshot table (with a browser fallback) |
+| **Quotes** | Editable quote prefilled from customer Inquiry; optional Shopify wheel selection with public photo/description/link; optional custom reference photo; editable quantities, specifications, finish, unit/set prices, shipping, notes and browser PDF preview | Shopify listed prices are **not** used automatically; fitment and quote price require seller review; modern quotes persist through the local PostgreSQL workspace snapshot |
 | **Orders** | After quote approval: create one order, track separate payment/production/delivery statuses, supplier, carrier and tracking, activity history and completion after payment and receipt | Persisted as part of the unified workspace snapshot on PostgreSQL while running locally; no automatic payment or shipment integration |
 | **Catalog — sample** | Manual products, sample pricing, searchable cards and product detail/edit view | Manual/sample records are part of the workspace snapshot; distinct from imported Shopify metadata |
 | **Catalog — Shopify** | Import official **Shopify Products CSV**, consolidate rows by handle, store names/descriptions/images/variants/links and show real wheel photos | Imported metadata persists in PostgreSQL; **manual import, not live Shopify sync** |
@@ -155,6 +155,14 @@ The imported catalog supports sharing a curated selection of **up to 12 active w
 The URL fragment contains **public product names, image URLs and product links**, not customer details, supplier costs, hidden margins or internal quotes. The selection page is a read-only presentation, **not** an order, payment, formal quote, automatic email or Shopify collection. Do not include confidential data in it; the URL contents are not encrypted.
 
 See [multi-wheel sharing guide](docs/SHARE_WHEEL_SELECTION.md).
+
+## Editable quote from an inquiry
+
+The quotation begins with the customer's **existing Inquiry**. It carries the customer, vehicle and known wheel preferences into an editable wheel item. Unknown wheel details, including quantity, are left blank for the seller to complete.
+
+There is just **one quote-editing workflow**: complete/edit the proposed wheel directly; optionally choose an existing model from **Select wheel from catalog** (adds its public image, name, description and link without discarding customer specifications or prices), or attach an **optional reference photograph** to a wheel that is not in the store. Both the seller preview and the customer quotation can show the image. Price fields always require commercial review.
+
+Details: [Quote from inquiry guide](docs/QUOTE_FROM_INQUIRY.md).
 
 ## Quoting and safeguards
 
