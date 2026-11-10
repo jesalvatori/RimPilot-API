@@ -58,6 +58,45 @@ test('All six sections render and seed metrics match the pipeline',()=>{
   assert.equal(run('db.inquiries.filter(isOpen).length'),3);
   assert.ok(run('overview()').includes('data-filter="Awaiting approval"'));
 });
+test('Quote starts from customer-provided inquiry details and keeps unknowns blank',()=>{
+  run("quoteEditor('','i1')");
+  assert.equal(run('quoteDraft.customerId'),'c1');
+  assert.equal(run('quoteDraft.vehicle'),'2022 Audi S5 Sportback');
+  assert.equal(run('quoteDraft.items[0].name'),'Aero V10');
+  assert.equal(run('quoteDraft.items[0].qty'),5);
+  assert.ok(run('quoteDraft.items[0].specs').includes('ET32'));
+  assert.equal(run('quoteDraft.items[0].finish'),'Satin graphite');
+  assert.equal(run('quoteDraft.items[0].unit'),0);
+  run("quoteEditor('','i3')");
+  assert.equal(run('quoteDraft.items[0].qty'),'');
+  assert.equal(run('quoteDraft.items[0].unit'),0);
+  assert.equal(run('quoteDraft.items[0].finish'),'Gloss black');
+});
+test('Selecting real Shopify wheel retains inquiry dimensions, finish and manual prices',()=>{
+  const p={handle:'wheel-a',title:'Wheel A',status:'active',
+    productUrl:'https://example.com/products/wheel-a',imageUrl:'https://cdn.shopify.com/s/files/1/photo.jpg',
+    description:'Public wheel design description',variantsJson:'[{"option1":"20 inches","option2":"Satin black"}]'};
+  run("quoteEditor('','i1')");
+  run("quoteDraft.items[0].unit=500;quoteDraft.items[0].set=1850;quoteDraft.items[0].cost=260");
+  const retained=run('JSON.stringify(quoteDraft.items[0])');
+  const merge=run(`overlayStoreWheelOnQuote(${retained},${JSON.stringify(p)})`);
+  assert.equal(merge.name,'Wheel A');
+  assert.equal(merge.qty,5);
+  assert.ok(merge.specs.includes('ET32'));
+  assert.equal(merge.finish,'Satin graphite');
+  assert.equal(merge.set,1850);
+  assert.equal(merge.unit,500);
+  assert.equal(merge.cost,260);
+  assert.ok(merge.storeImageUrl.includes('cdn.shopify.com'));
+  assert.ok(merge.storeVariantOptions.includes('20 inches'));
+  const quote={...JSON.parse(run('JSON.stringify(quoteDraft)')),items:[merge],
+    customerSnapshot:{name:'Test Customer',email:'test@example.com'},createdAt:'2026-11-09',number:'Q-TST'};
+  const html=run(`customerQuoteMarkup(${JSON.stringify(quote)})`);
+  assert.ok(html.includes('photo.jpg'));
+  assert.ok(html.includes('Public wheel design description'));
+  assert.ok(html.includes('20 inches'));
+  assert.ok(!/Supplier cost|Product margin|Internal cost/.test(html));
+});
 test('Set-of-four pricing handles 1, 4, 5, 8 and 9 wheels',()=>{
   for(const [qty,total] of [[1,420],[4,1550],[5,1970],[8,3100],[9,3520]])assert.equal(run(`lineTotal({qty:${qty},unit:420,set:1550})`),total);
   assert.equal(run('totals(db.quotes[0]).total'),2100);
@@ -80,6 +119,11 @@ test('Create a linked quote, preserving an open inquiry and correct totals',()=>
   const cid=run('db.inquiries[0].customerId'),iid=run('db.inquiries[0].id');
   form('quoteForm',{customerId:cid,inquiryId:iid,vehicle:'2022 Audi S5',currency:'USD',validity:run('days(14)'),status:'Draft',freight:180,discount:50,notes:'Commercial terms'});
   run(`quoteEditor('',${JSON.stringify(iid)})`);
+  assert.equal(run('quoteDraft.items[0].name'),'Custom wheel');
+  // Original customer inquiry was incomplete, so quantity and quote prices remain unset.
+  assert.equal(run('quoteDraft.items[0].qty'),'');
+  // Replace the draft custom design with a known manual price catalog item for math checks.
+  run('quoteDraft.items=[]');
   click('add-line');
   run('quoteDraft.items[0].qty=5; updateQuoteTotals()');
   assert.ok(node('#quoteTotals').innerHTML.includes('$2,100.00'));
