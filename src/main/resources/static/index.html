@@ -51,7 +51,7 @@
     </div>
   </aside>
   <div id="app">
-    <header id="topbar"><div class="flex items-center gap-3"><button id="openMenu" class="btn icon-btn" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar"><i data-lucide="menu"></i></button><div class="text-xs muted">Workspace <span class="mx-2 opacity-50">/</span> <span id="breadcrumb" class="font-semibold" style="color:var(--text)">Overview</span></div></div><div class="flex items-center gap-3"><span class="hidden sm:inline text-xs muted" id="today"></span><span class="badge tone-blue">Local demo</span></div></header>
+    <header id="topbar"><div class="flex items-center gap-3"><button id="openMenu" class="btn icon-btn" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar"><i data-lucide="menu"></i></button><div class="text-xs muted">Workspace <span class="mx-2 opacity-50">/</span> <span id="breadcrumb" class="font-semibold" style="color:var(--text)">Overview</span></div></div><div class="flex items-center gap-3"><span class="hidden sm:inline text-xs muted" id="today"></span><span id="workspaceSyncStatus" class="badge tone-blue">Loading workspace…</span></div></header>
     <main id="main" tabindex="-1"></main>
     <footer class="px-5 md:px-10 py-6 text-xs muted flex flex-wrap justify-between gap-2"><span>RimPilot</span><span>Local demo</span></footer>
   </div>
@@ -117,12 +117,15 @@
     // PostgreSQL-backed single-user workspace, with localStorage as a temporary offline cache.
     // Concurrent tabs cannot overwrite server state silently (optimistic version checks).
     let remoteWorkspaceReady=false,workspaceVersion=0,workspaceDirty=false,workspaceSaving=false,workspaceConflict=false,localChangedBeforeLoad=false;
+    const UNSYNCED_KEY=STORAGE+'-unsynced';
+    function syncStatus(message){const el=$('#workspaceSyncStatus');if(el)el.textContent=message;}
     async function loadWorkspaceFromApi(){
       try{
         const res=await fetch('/api/workspace',{headers:{Accept:'application/json'}});
         if(!res.ok&&res.status!==204)throw Error('HTTP '+res.status);
         if(res.status===204){
           remoteWorkspaceReady=true;
+          syncStatus('Initializing database…');
           workspaceDirty=true;
           await flushWorkspace();
           return;
@@ -134,17 +137,32 @@
            !Number.isSafeInteger(payload.version)||payload.version<1)throw Error('Invalid workspace response');
         if(localChangedBeforeLoad){
           workspaceConflict=true;
-          toast('Workspace data changed during loading. Refresh to load the database version before editing.');
+          syncStatus('Sync paused');
+          toast('Local edits occurred during database loading. Your browser copy was kept. Refresh to reconcile before further edits.');
           return;
         }
+        let unsynced=false;
+        try{unsynced=localStorage.getItem(UNSYNCED_KEY)==='true';}catch{}
+        if(unsynced){
+          // Never silently discard data saved while the database was unreachable.
+          if(!confirm('This browser has unsynced local edits. Press OK to load the DATABASE copy (a browser backup will be retained). Press Cancel to keep the LOCAL copy without overwriting the database.')){
+            workspaceConflict=true;
+            syncStatus('Local edits only');
+            toast('Local data retained. Database syncing paused to avoid overwriting changes.');
+            return;
+          }
+        }
+        try{localStorage.setItem(STORAGE+'-last-browser-backup',JSON.stringify(db));}catch{}
         db=payload.workspace;
         db.counters||={inquiry:db.inquiries.length,quote:db.quotes.length,order:db.orders.length};
         workspaceVersion=payload.version;
         remoteWorkspaceReady=true;
-        try{localStorage.setItem(STORAGE,JSON.stringify(db));}catch{}
+        try{localStorage.setItem(STORAGE,JSON.stringify(db));localStorage.removeItem?.(UNSYNCED_KEY);}catch{}
+        syncStatus('PostgreSQL connected');
         render();
         toast('Workspace loaded from PostgreSQL.');
-      }catch(error){
+       }catch(error){
+        syncStatus('Browser data only');
         toast('PostgreSQL workspace unavailable; using local browser data. '+(error.message||''));
       }
     }
@@ -161,20 +179,24 @@
           });
           if(response.status===409){
             workspaceConflict=true;
+            syncStatus('Sync conflict');
             toast('Another tab changed this workspace. Reload before saving again; your latest edits are still in this browser.');
             return;
           }
           if(!response.ok)throw Error('HTTP '+response.status);
           const result=await response.json();
           workspaceVersion=result.version;
+          if(!workspaceDirty){try{localStorage.removeItem?.(UNSYNCED_KEY);}catch{}}
+          syncStatus('Saved to PostgreSQL');
         }
       }catch(error){
         workspaceDirty=true;
+        syncStatus('Unsynced browser copy');
         toast('Could not save to PostgreSQL. Your data remains in this browser. '+(error.message||''));
       }finally{workspaceSaving=false;}
     }
     function save(){
-      try{localStorage.setItem(STORAGE,JSON.stringify(db));}
+      try{localStorage.setItem(STORAGE,JSON.stringify(db));localStorage.setItem(UNSYNCED_KEY,'true');}
       catch{toast('Browser storage is unavailable. Changes last for this session only.');}
       if(!remoteWorkspaceReady){localChangedBeforeLoad=true;return;}
       workspaceDirty=true;
