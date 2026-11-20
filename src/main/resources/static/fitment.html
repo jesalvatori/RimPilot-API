@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RimPilot | Fitment Calculator</title>
+<style>
+:root{color-scheme:dark;--bg:#101213;--panel:#191c1e;--line:#353b3f;--ink:#f5f6f0;--muted:#b5bfbd;--accent:#d6fa86}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top right,#252f25,transparent 48%),var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}main,header{width:min(1120px,calc(100% - 36px));margin:auto}header{display:flex;justify-content:space-between;align-items:center;padding:20px 0;border-bottom:1px solid var(--line)}a{color:var(--accent)}header strong{font-size:1.4rem;letter-spacing:-.045em}main{padding:40px 0 60px}h1{font-size:clamp(2.5rem,7vw,5rem);letter-spacing:-.075em;line-height:1;margin:0}h2{font-size:1.18rem;margin:0 0 12px}p{color:var(--muted)}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:28px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;min-width:0}.controls{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}button,select,textarea{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 12px}button,select{cursor:pointer}button.primary{background:var(--accent);color:#151d0d;font-weight:700}button:disabled{opacity:.55;cursor:wait}textarea,select{width:100%}textarea{min-height:120px;resize:vertical;margin-top:6px}label{display:block;margin-top:12px}dl{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin:12px 0}dt,dd{margin:0;overflow-wrap:anywhere}dt{color:var(--muted)}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;background:var(--bg);padding:12px;border-radius:8px}.meta{font-size:.9rem}.result-note{color:var(--accent)}[hidden]{display:none!important}@media(max-width:720px){.grid{grid-template-columns:1fr}main{padding-top:28px}}
+
+fieldset{border:0;padding:0;margin:0 0 20px}legend{font-weight:700}input{width:100%;margin-top:4px;padding:8px 10px;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px}.inputs{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.track{position:relative;height:20px;background:var(--bg);margin:8px 0 16px;border-radius:6px}.track::after{content:'';position:absolute;inset:0 auto 0 50%;border-left:1px dashed white}.wheel{position:absolute;top:4px;height:12px;border-radius:4px;background:#8ca5ad}.wheel.new{background:var(--accent)}.sides{display:flex;justify-content:space-between;color:var(--muted);font-size:.85rem}nav{display:flex;flex-wrap:wrap;gap:12px}
+</style>
+</head>
+<body>
+<header><strong>RimPilot</strong><nav aria-label="Workspace"><a href="inquiry-studio.html">Inquiry Studio</a><a href="index.html">Sales workspace</a></nav></header>
+<main>
+<h1>Fitment Calculator</h1>
+<p>Compare how a new wheel sits relative to your current setup.</p>
+<div class="grid">
+<form class="panel" id="fitment">
+<fieldset><legend>Current wheel</legend><div class="inputs">
+<label>Width (in)<input name="currentWidth" type="number" min="0.01" step="any" value="7.5" required></label>
+<label>Offset ET (mm)<input name="currentOffset" type="number" step="any" value="45" required></label>
+</div></fieldset>
+<fieldset><legend>New wheel</legend><div class="inputs">
+<label>Width (in)<input name="newWidth" type="number" min="0.01" step="any" value="8.5" required></label>
+<label>Offset ET (mm)<input name="newOffset" type="number" step="any" value="30" required></label>
+<label>Spacer (mm)<input name="spacer" type="number" min="0" step="any" value="0" required></label>
+</div></fieldset>
+<fieldset><legend>Measured clearance (optional)</legend><div class="inputs">
+<label>To suspension (mm)<input name="suspension" type="number" min="0" step="any"></label>
+<label>To fender (mm)<input name="fender" type="number" min="0" step="any"></label>
+</div></fieldset>
+<button type="button" id="example">Load example</button>
+</form>
+<section class="panel" aria-labelledby="results-title">
+<h2 id="results-title">Estimated wheel position</h2>
+<p id="status" role="status"></p>
+<div id="results">
+<div aria-hidden="true">
+<div class="sides"><span>Suspension side</span><span>Fender side</span></div>
+<div>Current wheel</div><div class="track"><div class="wheel" id="current-bar"></div></div>
+<div>New wheel</div><div class="track"><div class="wheel new" id="new-bar"></div></div>
+</div>
+<dl>
+<dt>New effective offset</dt><dd id="effective"></dd>
+<dt>Outer edge</dt><dd id="outer"></dd>
+<dt>Inner clearance change</dt><dd id="inner"></dd>
+<dt>Estimated suspension clearance</dt><dd id="suspension"></dd>
+<dt>Estimated fender clearance</dt><dd id="fender"></dd>
+</dl>
+</div>
+<p class="meta">Uses nominal wheel width and the supplied measurements. Check tire shape, brake clearance, bolt pattern and clearance throughout steering and suspension travel before installation.</p>
+</section>
+</div>
+</main>
+<script>
+const format = new Intl.NumberFormat('en', {maximumFractionDigits: 2});
+const form = document.getElementById('fitment');
+const show = (id, value) => { document.getElementById(id).textContent = value; };
+const mm = value => format.format(Math.abs(value)) + ' mm';
+function calculate(currentWidth, currentOffset, newWidth, newOffset, spacer) {
+  const effectiveOffset = newOffset - spacer;
+  const currentHalf = currentWidth * 12.7;
+  const newHalf = newWidth * 12.7;
+  const widthDelta = newHalf - currentHalf;
+  const centerShift = currentOffset - effectiveOffset;
+  return {
+    effectiveOffset,
+    outerChange: widthDelta + centerShift,
+    innerClearanceChange: centerShift - widthDelta,
+    current: [-currentHalf - currentOffset, currentHalf - currentOffset],
+    next: [-newHalf - effectiveOffset, newHalf - effectiveOffset]
+  };
+}
+function clearance(value) {
+  if (value === null) return 'Measure current clearance';
+  return value <= 0 ? mm(value) + (value < 0 ? ' estimated overlap' : ' remaining · potential contact') : mm(value) + ' remaining';
+}
+function change(value, positive, negative) {
+  if (Math.abs(value) < 0.005) return 'No change';
+  return mm(value) + ' ' + (value > 0 ? positive : negative);
+}
+function draw(id, edges, extent) {
+  const bar = document.getElementById(id);
+  bar.style.left = (50 + 48 * (edges[0] / extent)) + '%';
+  bar.style.width = (48 * ((edges[1] - edges[0]) / extent)) + '%';
+}
+function update() {
+  const inputs = form.elements;
+  const result = calculate(...['currentWidth','currentOffset','newWidth','newOffset','spacer'].map(name => inputs[name].valueAsNumber));
+  const extent = Math.max(...[...result.current, ...result.next].map(Math.abs), 1);
+  const valid = form.checkValidity() && Number.isFinite(extent) && Number.isFinite(result.outerChange) && Number.isFinite(result.innerClearanceChange);
+  document.getElementById('results').hidden = !valid;
+  show('status', valid ? '' : 'Enter valid width, offset, spacer and clearance values.');
+  if (!valid) return;
+  show('effective', 'ET ' + format.format(result.effectiveOffset) + ' mm');
+  show('outer', change(result.outerChange, 'farther out', 'farther in'));
+  show('inner', change(result.innerClearanceChange, 'more clearance', 'less clearance'));
+  const suspension = inputs.suspension.valueAsNumber;
+  const fender = inputs.fender.valueAsNumber;
+  show('suspension', clearance(Number.isNaN(suspension) ? null : suspension + result.innerClearanceChange));
+  show('fender', clearance(Number.isNaN(fender) ? null : fender - result.outerChange));
+  draw('current-bar', result.current, extent);
+  draw('new-bar', result.next, extent);
+}
+form.addEventListener('input', update);
+form.addEventListener('submit', event => event.preventDefault());
+document.getElementById('example').addEventListener('click', () => {
+  form.reset();
+  form.elements.suspension.value = 38;
+  form.elements.fender.value = 34;
+  update();
+});
+update();
+</script>
+</body>
+</html>
