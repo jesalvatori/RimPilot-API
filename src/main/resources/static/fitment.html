@@ -19,6 +19,30 @@ fieldset{border:0;padding:0;margin:0 0 20px}legend{font-weight:700}input{width:1
 <p>Compare how a new wheel sits relative to your current setup.</p>
 <div class="grid">
 <form class="panel" id="fitment">
+
+<fieldset>
+<legend>Read specs from a wheel photo</legend>
+<p class="meta">Use a close-up of the stamped markings. JPEG, PNG or WebP, up to 5 MB. Analysis sends the photo to OpenAI.</p>
+<label>Wheel marking photo <input id="wheel-photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
+<div class="controls"><button id="read-photo" type="button">Analyze photo</button></div>
+<p id="photo-status" role="status"></p>
+<div id="photo-review" hidden>
+<p id="photo-marking"></p>
+<dl>
+<dt>Diameter (in)</dt><dd id="read-diameter"></dd>
+<dt>Width (in)</dt><dd id="read-width"></dd>
+<dt>Offset ET (mm)</dt><dd id="read-offset"></dd>
+</dl>
+<label>Fill wheel specs for
+<select id="photo-target">
+<option value="current">Current wheel</option>
+<option value="new">New wheel</option>
+</select>
+</label>
+<p class="meta">Compare these values with the original marking before applying. Diameter is shown for reference. Unreadable values will be cleared from the selected wheel.</p>
+<button id="apply-photo" type="button">Apply width and offset</button>
+</div>
+</fieldset>
 <fieldset><legend>Current wheel</legend><div class="inputs">
 <label>Width (in)<input name="currentWidth" type="number" min="0.01" step="any" value="7.5" required></label>
 <label>Offset ET (mm)<input name="currentOffset" type="number" step="any" value="45" required></label>
@@ -108,10 +132,75 @@ function update() {
   draw('current-bar', result.current, extent);
   draw('new-bar', result.next, extent);
 }
+
+const photoInput = document.getElementById('wheel-photo');
+const readPhoto = document.getElementById('read-photo');
+const photoReview = document.getElementById('photo-review');
+const applyPhoto = document.getElementById('apply-photo');
+let wheelReading = null;
+function clearReading() {
+  wheelReading = null;
+  photoReview.hidden = true;
+  show('photo-status', '');
+}
+photoInput.addEventListener('change', clearReading);
+readPhoto.addEventListener('click', async () => {
+  clearReading();
+  const photo = photoInput.files[0];
+  if (!photo || !['image/jpeg','image/png','image/webp'].includes(photo.type) || photo.size > 5 * 1024 * 1024) {
+    show('photo-status', 'Choose a JPEG, PNG or WebP photo up to 5 MB.');
+    return;
+  }
+  if (location.protocol === 'file:') {
+    show('photo-status', 'Open RimPilot through the Spring server to analyze a photo.');
+    return;
+  }
+  readPhoto.disabled = true;
+  photoInput.disabled = true;
+  show('photo-status', 'Reading wheel markings…');
+  try {
+    const data = new FormData();
+    data.append('photo', photo);
+    const response = await fetch('/api/ai/wheel-marking', {method:'POST', body:data});
+    if (response.status === 503) throw new Error('Configure the OpenAI API key on the server to analyze photos.');
+    if (!response.ok) throw new Error('Could not read this image. Try a well-lit close-up or enter the values manually.');
+    const result = await response.json();
+    const readable = value => Number.isFinite(value) ? value : null;
+    wheelReading = {
+      diameter: result.diameter > 0 ? readable(result.diameter) : null,
+      width: result.width >= 0.01 ? readable(result.width) : null,
+      offset: Number.isInteger(result.offset) ? result.offset : null
+    };
+    const showRead = value => value === null ? 'Not read' : format.format(value);
+    show('read-diameter', showRead(wheelReading.diameter));
+    show('read-width', showRead(wheelReading.width));
+    show('read-offset', showRead(wheelReading.offset));
+    show('photo-marking', result.marking || 'No clear marking transcribed.');
+    applyPhoto.disabled = wheelReading.width === null && wheelReading.offset === null;
+    photoReview.hidden = false;
+    show('photo-status', applyPhoto.disabled ? 'Width and offset could not be read. Enter them manually or try another photo.' : 'Review the suggested values below.');
+  } catch (error) {
+    show('photo-status', error instanceof TypeError ? 'Could not reach the RimPilot server.' : error.message);
+  } finally {
+    readPhoto.disabled = false;
+    photoInput.disabled = false;
+  }
+});
+applyPhoto.addEventListener('click', () => {
+  if (!wheelReading) return;
+  const target = document.getElementById('photo-target').value;
+  form.elements[target + 'Width'].value = wheelReading.width ?? '';
+  form.elements[target + 'Offset'].value = wheelReading.offset ?? '';
+  update();
+  show('photo-status', 'Readable values applied. Check any fields that still need manual entry.');
+});
+
 form.addEventListener('input', update);
 form.addEventListener('submit', event => event.preventDefault());
 document.getElementById('example').addEventListener('click', () => {
+  if (readPhoto.disabled) return;
   form.reset();
+  clearReading();
   form.elements.suspension.value = 38;
   form.elements.fender.value = 34;
   update();
