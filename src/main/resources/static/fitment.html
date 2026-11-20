@@ -10,6 +10,7 @@
 
 fieldset{border:0;padding:0;margin:0 0 20px}legend{font-weight:700}input{width:100%;margin-top:4px;padding:8px 10px;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px}.inputs{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.track{position:relative;height:20px;background:var(--bg);margin:8px 0 16px;border-radius:6px}.track::after{content:'';position:absolute;inset:0 auto 0 50%;border-left:1px dashed white}.wheel{position:absolute;top:4px;height:12px;border-radius:4px;background:#8ca5ad}.wheel.new{background:var(--accent)}.sides{display:flex;justify-content:space-between;color:var(--muted);font-size:.85rem}nav{display:flex;flex-wrap:wrap;gap:12px}
 .embedded header,.embedded h1,.embedded h1 + p{display:none}.embedded body{background:var(--bg)}.embedded main{width:100%;padding:0}.embedded .grid{margin-top:0}
+.photo-option{margin:0 0 20px}.photo-option summary{cursor:pointer;color:var(--accent);font-weight:700}
 </style>
 </head>
 <body>
@@ -20,8 +21,9 @@ fieldset{border:0;padding:0;margin:0 0 20px}legend{font-weight:700}input{width:1
 <div class="grid">
 <form class="panel" id="fitment">
 
-<fieldset>
-<legend>Read specs from a wheel photo</legend>
+<p class="meta">Enter your measurements below or use a photo to fill them in.</p>
+<details class="photo-option">
+<summary>Upload a wheel photo (optional)</summary>
 <p class="meta">Use a close-up of the stamped markings. JPEG, PNG or WebP, up to 5 MB. Analysis sends the photo to OpenAI.</p>
 <label>Wheel marking photo <input id="wheel-photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
 <div class="controls"><button id="read-photo" type="button">Analyze photo</button></div>
@@ -42,7 +44,7 @@ fieldset{border:0;padding:0;margin:0 0 20px}legend{font-weight:700}input{width:1
 <p class="meta">Compare these values with the original marking before applying. Diameter is shown for reference. Unreadable values will be cleared from the selected wheel.</p>
 <button id="apply-photo" type="button">Apply width and offset</button>
 </div>
-</fieldset>
+</details>
 <fieldset><legend>Current wheel</legend><div class="inputs">
 <label>Width (in)<input name="currentWidth" type="number" min="0.01" step="any" value="7.5" required></label>
 <label>Offset ET (mm)<input name="currentOffset" type="number" step="any" value="45" required></label>
