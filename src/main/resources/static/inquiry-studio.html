@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RimPilot | Inquiry Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#101213;--panel:#191c1e;--line:#353b3f;--ink:#f5f6f0;--muted:#b5bfbd;--accent:#d6fa86}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top right,#252f25,transparent 48%),var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}main,header{width:min(1120px,calc(100% - 36px));margin:auto}header{display:flex;justify-content:space-between;align-items:center;padding:20px 0;border-bottom:1px solid var(--line)}a{color:var(--accent)}header strong{font-size:1.4rem;letter-spacing:-.045em}main{padding:40px 0 60px}h1{font-size:clamp(2.5rem,7vw,5rem);letter-spacing:-.075em;line-height:1;margin:0}h2{font-size:1.18rem;margin:0 0 12px}p{color:var(--muted)}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:28px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;min-width:0}.controls{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}button,select,textarea{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 12px}button,select{cursor:pointer}button.primary{background:var(--accent);color:#151d0d;font-weight:700}button:disabled{opacity:.55;cursor:wait}textarea,select{width:100%}textarea{min-height:120px;resize:vertical;margin-top:6px}label{display:block;margin-top:12px}dl{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin:12px 0}dt,dd{margin:0;overflow-wrap:anywhere}dt{color:var(--muted)}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;background:var(--bg);padding:12px;border-radius:8px}.meta{font-size:.9rem}.result-note{color:var(--accent)}[hidden]{display:none!important}@media(max-width:720px){.grid{grid-template-columns:1fr}main{padding-top:28px}}
+</style>
+</head>
+<body>
+<header><strong>RimPilot</strong><nav aria-label="Workspace" style="display:flex;gap:12px;flex-wrap:wrap"><a href="fitment.html">Fitment Calculator</a><a href="index.html">Sales workspace</a></nav></header>
+<main>
+<h1>Inquiry Studio</h1>
+<p>Turn a wheel inquiry into fields a seller can review and a reply they can send.</p>
+<div class="grid">
+<section class="panel" aria-labelledby="input-heading">
+<h2 id="input-heading">Customer message</h2>
+<label for="scenario">Sample scenario</label>
+<select id="scenario"></select>
+<label for="message">Inquiry text</label>
+<textarea id="message" maxlength="5000" aria-describedby="privacy"></textarea>
+<p class="meta" id="privacy">Use fictional data. Live analysis sends the text to the configured OpenAI model.</p>
+<div class="controls">
+<button type="button" id="sample">Show sample output</button>
+<button type="button" class="primary" id="live">Run live analysis</button>
+</div>
+<p role="status" id="status"></p>
+</section>
+<section class="panel" aria-labelledby="output-heading">
+<h2 id="output-heading">Seller review</h2>
+<p id="empty">Choose a scenario and run an analysis to review the result here.</p>
+<div id="result" hidden>
+<p class="result-note" id="source"></p>
+<dl id="fields"></dl>
+<h2>Missing for initial intake</h2>
+<p id="missing"></p>
+<h2>Reply draft</h2>
+<pre id="reply"></pre>
+<p id="check"></p>
+<p class="meta">Review before sending. Confirm specifications, availability and pricing separately.</p>
+</div>
+</section>
+</div>
+</main>
+<script>
+const scenarios = [
+  {
+    name: 'Incomplete inquiry',
+    message: 'Hi! I have a 2020 Honda Civic and want black 18-inch wheels.',
+    expected: {make:'Honda', model:'Civic', year:'2020', diameter:'18', finish:'black'},
+    absent: ['quantity'],
+    reply: 'Thanks for reaching out! How many wheels would you like for your Civic?'
+  },
+  {
+    name: 'Detailed inquiry',
+    message: 'I need 4 satin bronze wheels, 19 x 9.5 inches, for a 2022 BMW M3.',
+    expected: {make:'BMW', model:'M3', year:'2022', quantity:'4', diameter:'19', width:'9.5', finish:'satin bronze'},
+    absent: [],
+    reply: 'Thanks! I have the details for your M3 and will review the available options.'
+  },
+  {
+    name: 'Style reference with few specifications',
+    message: 'I like deep dish wheels. Can you suggest a few options?',
+    expected: {stylePreference:'deep dish'},
+    absent: ['make','model','year','quantity','diameter'],
+    reply: 'Happy to help! Could you share your vehicle make, model and year, along with your preferred diameter and quantity?'
+  }
+];
+const labels = {make:'Make',model:'Model',year:'Year',trim:'Trim',desired:'Wheel design',quantity:'Quantity',diameter:'Diameter',width:'Width',bolt:'Bolt pattern',offset:'Offset',finish:'Finish',stylePreference:'Style'};
+const get = id => document.getElementById(id);
+const selector = get('scenario');
+const message = get('message');
+const status = get('status');
+const sample = get('sample');
+const live = get('live');
+for (const [index, scenario] of scenarios.entries()) selector.add(new Option(scenario.name, index));
+function clearResult() {
+  get('result').hidden = true;
+  get('empty').hidden = false;
+  status.textContent = '';
+}
+function selectScenario() {
+  message.value = scenarios[Number(selector.value)].message;
+  sample.disabled = false;
+  clearResult();
+}
+selector.addEventListener('change', selectScenario);
+message.addEventListener('input', () => {
+  sample.disabled = message.value.trim() !== scenarios[Number(selector.value)].message;
+  clearResult();
+});
+function render(output, source, scenario) {
+  get('empty').hidden = true;
+  get('result').hidden = false;
+  get('source').textContent = source;
+  const fields = get('fields');
+  fields.replaceChildren();
+  for (const [key, label] of Object.entries(labels)) {
+    const term = document.createElement('dt');
+    const definition = document.createElement('dd');
+    term.textContent = label;
+    definition.textContent = output.extracted[key] ?? '—';
+    fields.append(term, definition);
+  }
+  get('missing').textContent = output.missingFields.map(key => labels[key] ?? key).join(', ') || 'All initial intake fields provided.';
+  get('reply').textContent = output.suggestedReply;
+  const check = get('check');
+  check.textContent = '';
+  if (scenario) {
+    const normalize = value => String(value ?? '').trim().toLowerCase();
+    const expectedFields = Object.entries(scenario.expected);
+    const matches = expectedFields.filter(([key, value]) => normalize(output.extracted[key]) === normalize(value)).length;
+    const missingMatches = scenario.absent.filter(key => !normalize(output.extracted[key]) && output.missingFields.includes(key)).length;
+    check.textContent = 'Scenario check: ' + matches + '/' + expectedFields.length + ' expected values matched, ' + missingMatches + '/' + scenario.absent.length + ' expected missing fields flagged.';
+  }
+}
+sample.addEventListener('click', () => {
+  const scenario = scenarios[Number(selector.value)];
+  if (message.value.trim() !== scenario.message) return;
+  status.textContent = '';
+  render({extracted:scenario.expected, missingFields:scenario.absent, suggestedReply:scenario.reply}, 'Sample output · prewritten');
+});
+live.addEventListener('click', async () => {
+  const input = message.value.trim();
+  if (!input) {
+    status.textContent = 'Enter a message first.';
+    message.focus();
+    return;
+  }
+  const scenario = scenarios[Number(selector.value)];
+  clearResult();
+  status.textContent = 'Analyzing…';
+  for (const control of [sample, live, message, selector]) control.disabled = true;
+  try {
+    const response = await fetch('/api/ai/analyze', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({message:input})
+    });
+    if (response.status === 503) throw new Error('Live AI is unavailable. Configure the server API key or show a sample output.');
+    if (!response.ok) throw new Error('Live analysis failed. Try again or load a sample.');
+    const output = await response.json();
+    if (!output?.extracted || !Array.isArray(output.missingFields) || typeof output.suggestedReply !== 'string') {
+      throw new Error('The server returned an unexpected result.');
+    }
+    render(output, 'Live AI output · review required', input === scenario.message ? scenario : null);
+    status.textContent = 'Analysis ready.';
+  } catch (error) {
+    status.textContent = error instanceof TypeError ? 'Could not reach the server. You can still show a sample output.' : error.message;
+  } finally {
+    for (const control of [live, message, selector]) control.disabled = false;
+    sample.disabled = input !== scenario.message;
+  }
+});
+selectScenario();
+</script>
+</body>
+</html>
