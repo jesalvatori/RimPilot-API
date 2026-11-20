@@ -56,6 +56,10 @@ The workspace now has **two PostgreSQL-backed data stores** and a browser cache.
 
 The interface is built with **HTML5, CSS, JavaScript, Tailwind CSS via CDN and Lucide icons**. A React frontend, normalized relational CRUD for the modern workspace and production authentication are **not implemented**. The current integration is a single-user versioned JSONB snapshot in PostgreSQL, not fully normalized tables.
 
+## Inquiry Studio demo
+
+After starting the backend, open [Inquiry Studio](http://localhost:8080/inquiry-studio.html). The screen includes three fictional inquiries, a prewritten sample mode and live analysis via the existing `/api/ai/analyze` endpoint. Live mode requires server-side `OPENAI_API_KEY`. With an unchanged sample inquiry, the screen compares the model output against expected values and missing fields. The checks describe individual scenarios and do not establish production accuracy.
+
 ## Run locally
 
 **Requirements:** Java 21, PostgreSQL, Maven Wrapper (included), an optional OpenAI API key for real AI analysis, and an internet connection for CDN assets.
